@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from hora_atual import hora_atual
+
 print("=" * 40)
 print("ORION")
 print("versão: 0.3 - Genesis")
@@ -25,6 +27,16 @@ while True:
     elif "data" in texto:
         hoje = datetime.now()
         print(f"ORION: Hoje é {hoje.strftime('%d/%m/%Y')}.")
+    elif "oi" in texto or "olá" in texto or "ola" in texto:
+        hora_atual = datetime.now().hour
+
+        if hora_atual < 12:
+            saudacao = "Bom dia"
+        elif hora_atual < 18:
+            saudacao = "Boa tarde"
+        else:
+            saudacao = "Boa noite"
+
+        print(f"ORION: {saudacao}! Como posso te ajudar hoje?")
     else:
         print("ORION: Ainda estou aprendendo. Pode reformular?")
-        

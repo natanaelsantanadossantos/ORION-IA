@@ -1,0 +1,7 @@
+print("Olá! Eu sou ORION.")
+print("Conhecimento organizado. Inteligência a seriço das pessoas.")
+print("=" * 40)
+print("      ORION")
+print("versão: 0,1 - Genesis")
+print("Inteligência a serviço das pessoas.")
+print("=" * 40)

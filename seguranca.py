@@ -16,8 +16,10 @@ COMANDOS_BLOQUEADOS = [
 
 
 PERMISSOES = {
+    "agenda": frozenset({"ler", "gravar"}),
+    "tarefas": frozenset({"ler", "gravar"}),
     "memoria": frozenset({"ler", "gravar"}),
-    "portal": frozenset({"consultar_estado", "ler_pagina"}),
+    "portal": frozenset({"consultar_estado", "ler_pagina", "consultar_clima", "pesquisar"}),
 }
 LOG = logging.getLogger(__name__)
 

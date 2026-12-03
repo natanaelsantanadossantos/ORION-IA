@@ -3,17 +3,19 @@ import getpass
 from datetime import datetime
 
 from administrador import autenticar_administrador, cadastrar_no_terminal, ler_senha
-from comandos import tratar_memoria
-from interface import ativar_modulo
-from internet import consultar_pagina, verificar_portal_internet
+from clima import consultar_clima
+from comandos import mostrar_lembretes, tratar_agenda, tratar_memoria, tratar_tarefas
+from interface import ativar_modulo, mostrar_constelacao
+from internet import consultar_pagina, estado_leitura, verificar_portal_internet
 from memoria import ErroMemoria, obter_nome
+from pesquisa import pesquisar
 from seguranca import normalizar, verificar_comando
 
 
 def mostrar_cabecalho():
     print("=" * 48)
     print("ORION")
-    print("versão 0.6.1 — Bellatrix")
+    print("versão 0.7 — desenvolvimento")
     print("Inteligência a serviço das pessoas.")
     print("=" * 48)
 
@@ -32,8 +34,13 @@ def mostrar_ajuda():
     print("- objetivo")
     print("- hora")
     print("- data")
-    print("- internet / ler página <URL>")
-    print("- ajuda")
+    print("- internet / ler página <URL> / clima / pesquisar <tema>")
+    print("- tarefas / tarefa criar Revisar roteiro")
+    print("- tarefa editar 1 Novo título / tarefa concluir 1 / tarefa excluir 1")
+    print("- tarefa prazo 1 2026-12-10 / tarefa prioridade 1 alta")
+    print("- agenda / agenda criar 2026-12-10 19:30 Gravar podcast")
+    print("- agenda cancelar 1 / agenda lembrete 1 30 / agenda lembretes / agenda visto 1")
+    print("- ajuda / constelação")
     print("- entrar admin / painel admin / sair admin")
     print("- sair")
 
@@ -52,6 +59,7 @@ def criar_saudacao():
 
 def executar_orion():
     mostrar_cabecalho()
+    mostrar_lembretes(ao_iniciar=True)
     admin_autenticado = False
 
     while True:
@@ -95,6 +103,24 @@ def executar_orion():
                 print("ORION: Sessão administrativa encerrada.")
                 continue
 
+            palavras_pesquisa = pergunta.split(maxsplit=1)
+            if normalizar(palavras_pesquisa[0]) == "pesquisar":
+                ativar_modulo("internet")
+                tema = palavras_pesquisa[1] if len(palavras_pesquisa) == 2 else ""
+                print(f"ORION: {pesquisar(tema, admin_autenticado=admin_autenticado)}")
+                continue
+
+            if comando == "clima":
+                ativar_modulo("clima")
+                print(f"ORION: {consultar_clima(admin_autenticado=admin_autenticado)}")
+                continue
+
+            if comando == "constelacao":
+                mostrar_constelacao(
+                    estado_leitura(admin_autenticado=admin_autenticado), admin_autenticado
+                )
+                continue
+
             if comando == "painel admin":
                 if admin_autenticado:
                     print("ORION: Administrador autenticado neste terminal.")
@@ -113,7 +139,7 @@ def executar_orion():
                     print(f"ORION: {resultado}")
                 continue
 
-            if tratar_memoria(pergunta):
+            if tratar_memoria(pergunta) or tratar_tarefas(pergunta) or tratar_agenda(pergunta):
                 continue
 
             elif "ajuda" in texto or "comandos" in texto:

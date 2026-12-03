@@ -89,6 +89,6 @@ class InternetTest(unittest.TestCase):
         binario = Resposta(b"arquivo")
         binario.headers.replace_header("Content-Type", "application/octet-stream")
         self.conexao.return_value.getresponse.return_value = binario
-        self.assertIn("página de texto", self.consultar())
+        self.assertIn("tipo de conteúdo inesperado", self.consultar())
         self.conexao.return_value.getresponse.side_effect = TimeoutError
         self.assertIn("Não foi possível ler", self.consultar())

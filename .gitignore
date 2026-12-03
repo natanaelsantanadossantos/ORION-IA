@@ -3,3 +3,7 @@ __pycache__/
 memoria.json
 
 administrador.local.json
+
+tarefas.local.sqlite3*
+
+agenda.local.sqlite3*

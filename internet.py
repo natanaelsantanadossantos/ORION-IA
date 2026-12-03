@@ -1,12 +1,13 @@
 """Consulta HTTPS de leitura a fontes autorizadas."""
 
 import ipaddress
+import json
 import os
 import socket
 from html.parser import HTMLParser
 from http.client import HTTPSConnection, HTTPException
 from time import monotonic
-from urllib.parse import quote, urljoin, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urljoin, urlsplit, urlunsplit
 
 from seguranca import autorizar_capacidade
 
@@ -72,12 +73,12 @@ class ConexaoValidada(HTTPSConnection):
             self.sock = self._context.wrap_socket(conexao, server_hostname=self.host)
 
 
-def validar_url(url):
+def validar_url(url, dominios=DOMINIOS_LEITURA):
     partes = urlsplit(url)
     if (
         any(ord(c) < 32 or ord(c) == 127 for c in url)
         or partes.scheme != "https"
-        or partes.hostname not in DOMINIOS_LEITURA
+        or partes.hostname not in dominios
         or partes.username is not None
         or partes.password is not None
         or partes.port not in (None, 443)
@@ -94,10 +95,10 @@ def resolver_endereco(dominio):
     return str(ips[0])
 
 
-def ler_resposta(resposta):
+def ler_resposta(resposta, tipos):
     tipo = resposta.headers.get_content_type()
-    if tipo not in ("text/html", "text/plain"):
-        raise ErroPortal("A fonte não retornou uma página de texto.")
+    if tipo not in tipos:
+        raise ErroPortal("A fonte retornou um tipo de conteúdo inesperado.")
     if resposta.headers.get("Content-Encoding", "identity").lower() != "identity":
         raise ErroPortal("A codificação da resposta não é suportada.")
     if int(resposta.headers.get("Content-Length", "0")) > LIMITE_BYTES:
@@ -118,15 +119,18 @@ def ler_resposta(resposta):
     raise ErroPortal("A página excede o limite de tamanho.")
 
 
-def obter_pagina(url):
+def obter_pagina(url, *, dominios=DOMINIOS_LEITURA, tipos=("text/html", "text/plain")):
     for _ in range(MAX_REDIRECIONAMENTOS + 1):
-        partes = validar_url(url)
+        partes = validar_url(url, dominios)
         endereco = resolver_endereco(partes.hostname)
         caminho = urlunsplit(("", "", quote(partes.path or "/", safe="/%:@!$&'()*+,;=-._~"),
                               quote(partes.query, safe="%/?&=:+,;@!$'()*-._~"), ""))
         conexao = ConexaoValidada(partes.hostname, endereco)
         try:
-            conexao.request("GET", caminho, headers={"Accept": "text/html, text/plain"})
+            conexao.request(
+                "GET", caminho,
+                headers={"Accept": ", ".join(tipos), "User-Agent": "OrionIA/0.7 (personal assistant)"},
+            )
             with conexao.getresponse() as resposta:
                 if resposta.status in REDIRECIONAMENTOS:
                     destino = resposta.headers.get("Location")
@@ -136,11 +140,19 @@ def obter_pagina(url):
                     continue
                 if resposta.status != 200:
                     raise ErroPortal(f"A fonte retornou HTTP {resposta.status}.")
-                tipo, conteudo = ler_resposta(resposta)
+                tipo, conteudo = ler_resposta(resposta, tipos)
                 return urlunsplit(partes._replace(fragment="")), tipo, conteudo
         finally:
             conexao.close()
     raise ErroPortal("A fonte excedeu o limite de redirecionamentos.")
+
+
+def consultar_json(dominio, caminho, parametros):
+    url = f"https://{dominio}{caminho}?{urlencode(parametros)}"
+    _, _, corpo = obter_pagina(
+        url, dominios=frozenset({dominio}), tipos=("application/json",)
+    )
+    return json.loads(corpo)
 
 
 def leitura_habilitada():
@@ -151,12 +163,16 @@ def texto_seguro(texto, limite):
     return " ".join("".join(c if c.isprintable() else " " for c in texto).split())[:limite]
 
 
+def estado_leitura(*, admin_autenticado=False):
+    if not leitura_habilitada():
+        return "Desativado"
+    if not admin_autenticado or not autorizar_capacidade("portal", "ler_pagina"):
+        return "Bloqueado"
+    return "Disponível"
+
+
 def consultar_pagina(url, *, admin_autenticado=False):
-    if (
-        not admin_autenticado
-        or not leitura_habilitada()
-        or not autorizar_capacidade("portal", "ler_pagina")
-    ):
+    if estado_leitura(admin_autenticado=admin_autenticado) != "Disponível":
         return "Leitura desativada. É necessário habilitar o Portal Seguro e entrar como administrador."
 
     try:

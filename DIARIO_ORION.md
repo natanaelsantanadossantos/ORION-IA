@@ -66,3 +66,92 @@
   endereço privado, tamanho, formato e timeout com dependências simuladas.
   A conexão HTTPS com uma fonte real ainda precisa ser verificada.
 - Próxima etapa: expor os estados operacionais dos módulos na Constelação.
+
+## 03/12/2026 — Constelação no terminal
+
+- O comando `constelação` mostra os módulos com estados em texto e destaca o
+  Núcleo de Segurança. O Portal Seguro reflete o opt-in e a sessão de
+  administrador. A tela consulta apenas o estado local.
+- Teste do fluxo de terminal cobre portal desativado, bloqueado e disponível,
+  além da sessão administrativa. Próxima fase do plano: ferramentas pessoais
+  e pesquisa da v0.7 em entregas incrementais.
+
+## 03/12/2026 — Primeira entrega da v0.7: tarefas pessoais
+
+- Criação, listagem, edição, conclusão e exclusão de tarefas no terminal.
+- Tarefas usam um arquivo SQLite local para manter IDs estáveis e gravações
+  transacionais. A memória anterior continua em JSON.
+- Próximas entregas poderão incluir campos opcionais e agenda. Lembretes em
+  segundo plano dependem de um serviço de entrega.
+
+## 03/12/2026 — v0.7: prazos e prioridades
+
+- Prazos e prioridades opcionais podem ser definidos, alterados e removidos.
+- O SQLite adiciona os campos na primeira gravação, dentro de uma transação.
+  A listagem de um banco antigo continua funcionando antes da migração.
+- Testes cobrem migração, datas inválidas e persistência dos campos.
+- Decisão do proprietário: continuar na branch local e publicar na v1.0.
+
+## 03/12/2026 — v0.7: agenda local
+
+- Compromissos persistem localmente e podem ser criados e cancelados mediante
+  confirmação. Listagem em ordem de horário e fuso IANA configurável.
+- Agenda e tarefas compartilham o controle transacional, com arquivos locais
+  separados e permissões por módulo. Horários inválidos ou ambíguos são recusados.
+- Próxima etapa: definir o fluxo de lembretes e a entrega de notificações.
+
+## 03/12/2026 — v0.7: lembretes da agenda
+
+- O usuário confirma a antecedência do aviso. A agenda guarda a data de aviso
+  em UTC e o Orion mostra os avisos pendentes ao iniciar ou por comando.
+- O usuário marca um aviso como visto. Avisos de compromissos passados
+  continuam pendentes até serem vistos ou até o compromisso ser cancelado.
+- A migração adiciona o campo de lembrete na primeira gravação sem trocar os
+  números dos compromissos. Entrega em segundo plano continua pendente.
+
+## 03/12/2026 — v0.7: clima
+
+- Previsão diária via Open-Meteo, usando a cidade da memória e escolha de local
+  quando houver resultados múltiplos.
+- A consulta requer opt-in e sessão administrativa. Geocodificação e previsão
+  usam os seus próprios domínios autorizados dentro do Portal Seguro.
+- Testes simulam previsão, recusa, cidade ausente, locais múltiplos e falha de
+  rede. A API real ainda precisa ser verificada no ambiente alvo.
+
+## 03/12/2026 — v0.7: pesquisa por tema
+
+- Pesquisa enciclopédica por palavras-chave na Wikipédia em português, com
+  até três trechos atribuídos à fonte. Consulta condicionada ao opt-in e à
+  sessão administrativa.
+- Clima e pesquisa reutilizam a leitura JSON do Portal Seguro. Os testes
+  simulam tráfego e cobrem retorno, bloqueio, ausência de resultados e falha.
+  Falta validar a API real no ambiente alvo.
+
+## 03/12/2026 — Revisão da v0.7 antes da interface móvel
+
+- Python 3.12: 35 testes passaram com `python3 -m unittest discover -s tests -q`.
+- Teste integrado em diretório temporário, com três processos do terminal:
+  nome persistido, tarefa com prioridade, compromisso e aviso persistidos,
+  aviso marcado como visto e Constelação exibida.
+- A conexão HTTPS direta do Portal Seguro retornou `ConnectionRefusedError`
+  para a documentação Python, Wikipédia e geocodificação da Open-Meteo neste
+  ambiente Cloud. As consultas simuladas passaram. A validação com rede
+  real no ambiente de uso permanece pendente.
+- Próxima etapa proposta: uma interface móvel privada que compartilhe o
+  núcleo do terminal e exija autenticação antes de exibir dados pessoais.
+
+## 03/12/2026 — Primeira interface móvel privada
+
+- Painel responsivo de consulta para memória, tarefas e agenda usando os
+  dados do terminal. O login usa a credencial de administrador da instância.
+- Sessão temporária, saída explícita, limitação de tentativas e cookies
+  restritos. O servidor de desenvolvimento escuta apenas no loopback.
+- Próxima etapa: adicionar ações de edição autenticadas à interface.
+
+## 03/12/2026 — Publicação da prévia v0.7
+
+- Por solicitação do proprietário, publicar o progresso atual na branch de
+  revisão existente, como versão de desenvolvimento da v0.7.
+- A publicação inclui Constelação, tarefas, agenda, lembretes de terminal,
+  clima, pesquisa e painel móvel privado para consulta.
+- Validação com 36 testes. A v1.0 continua reservada ao lançamento final.

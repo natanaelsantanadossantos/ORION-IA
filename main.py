@@ -1,15 +1,19 @@
+import argparse
+import getpass
 from datetime import datetime
 
+from administrador import autenticar_administrador, cadastrar_no_terminal, ler_senha
+from comandos import tratar_memoria
 from interface import ativar_modulo
-from internet import verificar_portal_internet
-from memoria import definir_nome, obter_nome
-from seguranca import verificar_comando
+from internet import consultar_pagina, verificar_portal_internet
+from memoria import ErroMemoria, obter_nome
+from seguranca import normalizar, verificar_comando
 
 
 def mostrar_cabecalho():
     print("=" * 48)
     print("ORION")
-    print("versão 0.6 — Bellatrix")
+    print("versão 0.6.1 — Bellatrix")
     print("Inteligência a serviço das pessoas.")
     print("=" * 48)
 
@@ -22,12 +26,15 @@ def mostrar_ajuda():
     print("- como está")
     print("- nome")
     print("- meu nome é Natanael")
-    print("- qual é meu nome")
+    print("- qual é meu nome / minha cidade / meu trabalho")
+    print("- lembrar cidade São Paulo / corrigir trabalho Designer")
+    print("- consultar memória / esquecer cidade")
     print("- objetivo")
     print("- hora")
     print("- data")
-    print("- internet")
+    print("- internet / ler página <URL>")
     print("- ajuda")
+    print("- entrar admin / painel admin / sair admin")
     print("- sair")
 
 
@@ -45,6 +52,7 @@ def criar_saudacao():
 
 def executar_orion():
     mostrar_cabecalho()
+    admin_autenticado = False
 
     while True:
         try:
@@ -68,38 +76,45 @@ def executar_orion():
                 print("ORION: Até logo!")
                 break
 
-            elif texto.startswith("meu nome é "):
-                ativar_modulo("memória")
-
-                nome = pergunta[11:].strip()
-
-                if definir_nome(nome):
-                    print(f"ORION: Prazer, {nome}. Vou lembrar do seu nome.")
+            comando = normalizar(pergunta)
+            if comando == "entrar admin":
+                try:
+                    admin_autenticado = autenticar_administrador(ler_senha("Senha de administrador: "))
+                except getpass.GetPassWarning:
+                    admin_autenticado = False
+                    print("ORION: Use um terminal com entrada oculta.")
+                    continue
+                if admin_autenticado:
+                    print("ORION: Sessão administrativa iniciada.")
                 else:
-                    print("ORION: Não consegui identificar seu nome.")
+                    print("ORION: Acesso administrativo negado.")
+                continue
 
-            elif texto.startswith("meu nome e "):
-                ativar_modulo("memória")
+            if comando == "sair admin":
+                admin_autenticado = False
+                print("ORION: Sessão administrativa encerrada.")
+                continue
 
-                nome = pergunta[11:].strip()
-
-                if definir_nome(nome):
-                    print(f"ORION: Prazer, {nome}. Vou lembrar do seu nome.")
+            if comando == "painel admin":
+                if admin_autenticado:
+                    print("ORION: Administrador autenticado neste terminal.")
                 else:
-                    print("ORION: Não consegui identificar seu nome.")
+                    print("ORION: Acesso negado. Use entrar admin.")
+                continue
 
-            elif "qual é meu nome" in texto or "qual e meu nome" in texto:
-                ativar_modulo("memória")
-
-                nome = obter_nome()
-
-                if nome:
-                    print(f"ORION: Seu nome é {nome}.")
+            palavras = pergunta.split(maxsplit=2)
+            if len(palavras) >= 2 and normalizar(" ".join(palavras[:2])) == "ler pagina":
+                ativar_modulo("internet")
+                ativar_modulo("segurança")
+                if len(palavras) == 2:
+                    print("ORION: Use ler página <URL>.")
                 else:
-                    print(
-                        "ORION: Ainda não sei seu nome. "
-                        "Diga: meu nome é Natanael."
-                    )
+                    resultado = consultar_pagina(palavras[2], admin_autenticado=admin_autenticado)
+                    print(f"ORION: {resultado}")
+                continue
+
+            if tratar_memoria(pergunta):
+                continue
 
             elif "ajuda" in texto or "comandos" in texto:
                 mostrar_ajuda()
@@ -156,6 +171,13 @@ def executar_orion():
                 ativar_modulo("aprendizado")
                 print("ORION: Ainda estou aprendendo. Pode reformular?")
 
+        except ErroMemoria as erro:
+            ativar_modulo("memória")
+            print(f"ORION: {erro}")
+
+        except EOFError:
+            break
+
         except KeyboardInterrupt:
             print("\nORION: Encerramento solicitado. Até logo!")
             break
@@ -167,4 +189,11 @@ def executar_orion():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="ORION IA")
+    parser.add_argument(
+        "--cadastrar-admin", action="store_true",
+        help="cadastra o administrador pelo terminal privado",
+    )
+    if parser.parse_args().cadastrar_admin:
+        raise SystemExit(cadastrar_no_terminal())
     executar_orion()

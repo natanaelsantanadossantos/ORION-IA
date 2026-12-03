@@ -1,51 +1,85 @@
 import json
+import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from seguranca import autorizar_capacidade
 
 
-PASTA_PROJETO = Path(__file__).resolve().parent
-ARQUIVO_MEMORIA = PASTA_PROJETO / "memoria.json"
+ARQUIVO_MEMORIA = Path(__file__).resolve().with_name("memoria.json")
+CAMPOS = ("nome", "cidade", "trabalho")
+VERSAO_ESQUEMA = 1
 
 
-def salvar_memoria(memoria):
-    try:
-        with open(ARQUIVO_MEMORIA, "w", encoding="utf-8") as arquivo:
-            json.dump(memoria, arquivo, ensure_ascii=False, indent=4)
-
-        return True
-
-    except OSError:
-        return False
-
-
-def criar_memoria_inicial():
-    memoria = {"nome": ""}
-    salvar_memoria(memoria)
-    return memoria
+class ErroMemoria(Exception):
+    """O arquivo de memória precisa de atenção antes de novas alterações."""
 
 
 def carregar_memoria():
-    if not ARQUIVO_MEMORIA.exists():
-        return criar_memoria_inicial()
-
+    if not autorizar_capacidade("memoria", "ler") or ARQUIVO_MEMORIA.is_symlink():
+        raise ErroMemoria("A leitura da memória foi bloqueada pelo Núcleo de Segurança.")
     try:
-        with open(ARQUIVO_MEMORIA, "r", encoding="utf-8") as arquivo:
-            return json.load(arquivo)
+        memoria = json.loads(ARQUIVO_MEMORIA.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"versao": VERSAO_ESQUEMA}
+    except (ValueError, OSError) as erro:
+        raise ErroMemoria("Não consegui ler a memória. Verifique o arquivo local.") from erro
 
-    except (json.JSONDecodeError, OSError):
-        return criar_memoria_inicial()
+    if (
+        not isinstance(memoria, dict)
+        or type(memoria.get("versao", VERSAO_ESQUEMA)) is not int
+        or memoria.get("versao", VERSAO_ESQUEMA) != VERSAO_ESQUEMA
+        or any(not isinstance(memoria.get(campo, ""), str) for campo in CAMPOS)
+    ):
+        raise ErroMemoria("O formato da memória é incompatível. Verifique o arquivo local.")
+
+    return {**memoria, "versao": VERSAO_ESQUEMA}
 
 
-def definir_nome(nome):
-    nome = nome.strip().title()
-
-    if not nome:
+def salvar_memoria(memoria):
+    if not autorizar_capacidade("memoria", "gravar") or ARQUIVO_MEMORIA.is_symlink():
         return False
+    temporario = None
+    try:
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=ARQUIVO_MEMORIA.parent, delete=False
+        ) as arquivo:
+            temporario = Path(arquivo.name)
+            json.dump(memoria, arquivo, ensure_ascii=False, indent=4)
+            arquivo.write("\n")
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
+        temporario.replace(ARQUIVO_MEMORIA)
+        return True
+    except OSError:
+        return False
+    finally:
+        if temporario is not None:
+            temporario.unlink(missing_ok=True)
 
+
+def definir_dado(campo, valor):
+    valor = valor.strip()
+    if campo not in CAMPOS or not valor:
+        return False
     memoria = carregar_memoria()
-    memoria["nome"] = nome
+    memoria[campo] = valor
     return salvar_memoria(memoria)
 
 
-def obter_nome():
+def esquecer_dado(campo):
+    if campo not in CAMPOS:
+        return False
     memoria = carregar_memoria()
-    return memoria.get("nome", "")
+    if campo not in memoria:
+        return True
+    del memoria[campo]
+    return salvar_memoria(memoria)
+
+
+def definir_nome(nome):
+    return definir_dado("nome", nome.title())
+
+
+def obter_nome():
+    return carregar_memoria().get("nome", "")

@@ -15,7 +15,7 @@ from orion_web import PainelOrion
 class WebTest(unittest.TestCase):
     def setUp(self):
         self.servidor = SimpleNamespace(
-            validade=0, sessao=None, csrf_sessao=None, mensagem="", bloqueado_ate=0, falhas=0,
+            validade=0, sessao=None, credencial_da_sessao=None, csrf_sessao=None, mensagem="", bloqueado_ate=0, falhas=0,
         )
 
     def pedir(self, metodo, rota, *, cookie="", campos=None):
@@ -119,3 +119,21 @@ class WebTest(unittest.TestCase):
         self.assertFalse(agenda.consultar_lembretes())
         self.assertEqual(enviar("cancelar_agenda", id="1", confirmar="sim"), 303)
         self.assertFalse(agenda.listar_compromissos())
+
+    def test_sessao_anterior_perde_acesso_apos_redefinicao(self):
+        self.servidor.validade = monotonic() + 60
+        self.servidor.sessao = "sessao-anterior"
+        self.servidor.credencial_da_sessao = b"credencial anterior"
+        self.servidor.csrf_sessao = "csrf-anterior"
+        cookie = "__Host-orion-sessao=sessao-anterior"
+        with (
+            patch("orion_web.versao_credencial", return_value=b"credencial atual"),
+            patch("orion_web.carregar_memoria") as carregar,
+        ):
+            self.assertIn("Acesso privado", self.pedir("GET", "/", cookie=cookie)[2])
+            status, _, _ = self.pedir(
+                "POST", "/alterar", cookie=cookie,
+                campos={"csrf": "csrf-anterior", "acao": "criar_tarefa", "titulo": "Teste"},
+            )
+            self.assertEqual(status, 403)
+            carregar.assert_not_called()

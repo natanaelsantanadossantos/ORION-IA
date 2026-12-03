@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from time import monotonic
 from urllib.parse import parse_qs
 
-from administrador import autenticar_administrador
+from administrador import autenticar_administrador, versao_credencial
 from agenda import (
     FORMATO, adicionar_compromisso, cancelar_compromisso, confirmar_lembrete,
     consultar_lembretes, definir_lembrete, fuso_agenda,
@@ -306,6 +306,7 @@ def exigir_confirmacao(campos):
 
 class ServidorOrion(HTTPServer):
     sessao = None
+    credencial_da_sessao = None
     csrf_sessao = None
     validade = 0
     bloqueado_ate = 0
@@ -350,6 +351,7 @@ class PainelOrion(BaseHTTPRequestHandler):
     def sessao_ativa(self):
         return (
             monotonic() < self.server.validade
+            and self.server.credencial_da_sessao == versao_credencial()
             and hmac.compare_digest(
                 self.cookie(COOKIE_SESSAO).encode(), (self.server.sessao or "").encode()
             )
@@ -437,6 +439,7 @@ class PainelOrion(BaseHTTPRequestHandler):
 
     def entrar(self, senha):
         servidor = self.server
+        credencial_atual = versao_credencial()
         if monotonic() < servidor.bloqueado_ate:
             self.mostrar_login(HTTPStatus.TOO_MANY_REQUESTS, "Aguarde um minuto e tente novamente.")
         elif not autenticar_administrador(senha):
@@ -449,6 +452,7 @@ class PainelOrion(BaseHTTPRequestHandler):
             servidor.falhas = 0
             servidor.mensagem = ""
             servidor.sessao = secrets.token_urlsafe(32)
+            servidor.credencial_da_sessao = credencial_atual
             servidor.csrf_sessao = secrets.token_urlsafe(32)
             servidor.validade = monotonic() + DURACAO_SESSAO
             self.responder(

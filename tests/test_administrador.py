@@ -47,3 +47,23 @@ class AdministradorTest(unittest.TestCase):
     def test_credencial_invalida_bloqueia_acesso(self):
         self.arquivo.write_text('{"versao":1,"sal":false}', encoding="utf-8")
         self.assertFalse(administrador.autenticar_administrador(self.senha))
+
+    def test_redefinicao_preserva_cadastro_em_caso_de_falha(self):
+        nova = "nova frase fictícia de teste"
+        administrador.cadastrar_administrador(self.senha)
+        antes = administrador.versao_credencial()
+        with patch.object(administrador.os, "replace", side_effect=OSError):
+            with self.assertRaises(OSError):
+                administrador.redefinir_administrador(nova)
+        self.assertEqual(administrador.versao_credencial(), antes)
+        self.assertTrue(administrador.autenticar_administrador(self.senha))
+        administrador.redefinir_administrador(nova)
+        self.assertNotEqual(administrador.versao_credencial(), antes)
+        self.assertFalse(administrador.autenticar_administrador(self.senha))
+        self.assertTrue(administrador.autenticar_administrador(nova))
+        self.assertEqual(stat.S_IMODE(self.arquivo.stat().st_mode), 0o600)
+
+    def test_redefinir_sem_cadastro_nao_cria_credencial(self):
+        with self.assertRaises(FileNotFoundError):
+            administrador.redefinir_administrador(self.senha)
+        self.assertFalse(self.arquivo.exists())

@@ -8,7 +8,7 @@ import os
 import secrets
 import warnings
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 
 ARQUIVO_ADMIN = Path(__file__).resolve().with_name("administrador.local.json")
@@ -31,6 +31,16 @@ def derivar_chave(senha, sal):
 
 
 def cadastrar_administrador(senha):
+    gravar_credencial(senha, substituir=False)
+
+
+def redefinir_administrador(senha):
+    if not ARQUIVO_ADMIN.is_file() or ARQUIVO_ADMIN.is_symlink():
+        raise FileNotFoundError
+    gravar_credencial(senha, substituir=True)
+
+
+def gravar_credencial(senha, *, substituir):
     if len(senha) < 15:
         raise ValueError("Use uma senha com pelo menos 15 caracteres.")
 
@@ -40,14 +50,25 @@ def cadastrar_administrador(senha):
         "sal": sal.hex(),
         "chave": derivar_chave(senha, sal).hex(),
     }
-    with NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=ARQUIVO_ADMIN.parent,
-    ) as arquivo:
-        json.dump(credencial, arquivo)
-        arquivo.flush()
-        os.fsync(arquivo.fileno())
-        # O vínculo é criado de forma exclusiva, mesmo em cadastros simultâneos.
-        os.link(arquivo.name, ARQUIVO_ADMIN)
+    with TemporaryDirectory(dir=ARQUIVO_ADMIN.parent) as pasta:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=pasta, delete=False) as arquivo:
+            json.dump(credencial, arquivo)
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
+        if substituir:
+            os.replace(arquivo.name, ARQUIVO_ADMIN)
+        else:
+            # O vínculo é criado de forma exclusiva, mesmo em cadastros simultâneos.
+            os.link(arquivo.name, ARQUIVO_ADMIN)
+
+
+def versao_credencial():
+    try:
+        if not ARQUIVO_ADMIN.is_symlink():
+            return hashlib.sha256(ARQUIVO_ADMIN.read_bytes()).digest()
+    except OSError:
+        pass
+    return None
 
 
 def autenticar_administrador(senha):
@@ -66,17 +87,30 @@ def autenticar_administrador(senha):
         return False
 
 
-def cadastrar_no_terminal():
+def cadastrar_no_terminal(*, redefinir=False):
     try:
-        if os.path.lexists(ARQUIVO_ADMIN):
+        if redefinir:
+            if not ARQUIVO_ADMIN.is_file() or ARQUIVO_ADMIN.is_symlink():
+                raise FileNotFoundError
+            print("ORION: A redefinição só deve ser feita no terminal privado do proprietário.")
+        elif os.path.lexists(ARQUIVO_ADMIN):
             raise FileExistsError
         senha = ler_senha("Crie a senha de administrador: ")
         if senha != ler_senha("Repita a senha: "):
             print("ORION: As senhas são diferentes. Cadastro cancelado.")
             return 1
-        cadastrar_administrador(senha)
+        if redefinir:
+            redefinir_administrador(senha)
+        else:
+            cadastrar_administrador(senha)
+    except FileNotFoundError:
+        if redefinir:
+            print("ORION: Cadastro indisponível. Se ainda não cadastrou, use --cadastrar-admin.")
+        else:
+            print("ORION: Não consegui gravar a credencial local.")
+        return 1
     except FileExistsError:
-        print("ORION: O administrador já está cadastrado.")
+        print("ORION: O administrador já está cadastrado. Use --redefinir-admin se esqueceu a senha.")
         return 1
     except ValueError as erro:
         print(f"ORION: {erro}")
@@ -88,5 +122,5 @@ def cadastrar_no_terminal():
         print("ORION: Não consegui gravar a credencial local.")
         return 1
 
-    print("ORION: Administrador cadastrado.")
+    print("ORION: Senha de administrador redefinida." if redefinir else "ORION: Administrador cadastrado.")
     return 0

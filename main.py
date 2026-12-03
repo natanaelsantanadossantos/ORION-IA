@@ -2,7 +2,9 @@ import argparse
 import getpass
 from datetime import datetime
 
-from administrador import autenticar_administrador, cadastrar_no_terminal, ler_senha
+from administrador import (
+    autenticar_administrador, cadastrar_no_terminal, ler_senha, versao_credencial,
+)
 from clima import consultar_clima
 from comandos import mostrar_lembretes, tratar_agenda, tratar_memoria, tratar_tarefas
 from interface import ativar_modulo, mostrar_constelacao
@@ -61,6 +63,7 @@ def executar_orion():
     mostrar_cabecalho()
     mostrar_lembretes(ao_iniciar=True)
     admin_autenticado = False
+    credencial_da_sessao = None
 
     while True:
         try:
@@ -84,10 +87,16 @@ def executar_orion():
                 print("ORION: Até logo!")
                 break
 
+            if admin_autenticado and credencial_da_sessao != versao_credencial():
+                admin_autenticado = False
+                print("ORION: A credencial mudou. Entre como administrador novamente.")
             comando = normalizar(pergunta)
             if comando == "entrar admin":
                 try:
-                    admin_autenticado = autenticar_administrador(ler_senha("Senha de administrador: "))
+                    senha = ler_senha("Senha de administrador: ")
+                    credencial_da_sessao = versao_credencial()
+                    admin_autenticado = autenticar_administrador(senha)
+                    del senha
                 except getpass.GetPassWarning:
                     admin_autenticado = False
                     print("ORION: Use um terminal com entrada oculta.")
@@ -216,11 +225,16 @@ def executar_orion():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ORION IA")
-    parser.add_argument(
+    operacoes = parser.add_mutually_exclusive_group()
+    operacoes.add_argument(
         "--cadastrar-admin", action="store_true",
         help="cadastra o administrador pelo terminal privado",
     )
-    parser.add_argument(
+    operacoes.add_argument(
+        "--redefinir-admin", action="store_true",
+        help="troca a senha do administrador no terminal privado",
+    )
+    operacoes.add_argument(
         "--migrar-memoria", action="store_true",
         help="migra a memória JSON para SQLite mantendo o original",
     )
@@ -232,6 +246,6 @@ if __name__ == "__main__":
             parser.exit(1, f"ORION: {erro}\n")
         print("ORION: Memória migrada." if migrada else "ORION: A memória já usa SQLite.")
         raise SystemExit(0)
-    if argumentos.cadastrar_admin:
-        raise SystemExit(cadastrar_no_terminal())
+    if argumentos.cadastrar_admin or argumentos.redefinir_admin:
+        raise SystemExit(cadastrar_no_terminal(redefinir=argumentos.redefinir_admin))
     executar_orion()

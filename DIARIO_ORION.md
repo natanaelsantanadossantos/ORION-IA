@@ -178,3 +178,10 @@
   Node. Aceite pendente no Android para áudio e rede externa.
 - Finanças, arquivos e integrações da proposta 0.8–0.9 continuam em aberto.
   A candidata será revisada antes de marcar e publicar a versão final.
+
+## 03/12/2026 — Recuperação do acesso do proprietário
+
+- Novo comando de redefinição no terminal privado. A credencial é trocada de
+  forma atômica e a senha anterior perde a validade.
+- Sessões do painel e do terminal detectam a troca da credencial. Nenhum
+  registro de memória, tarefa ou agenda é alterado.

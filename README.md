@@ -164,3 +164,11 @@ Rode `python3 -m unittest discover -s tests -q` e
 Lembretes aparecem no Orion quando consultados. Notificações com o aplicativo
 fechado exigem um serviço de entrega. Finanças, arquivos e integrações das
 fases propostas 0.8–0.9 permanecem fora desta candidata.
+
+### Redefinir a senha de administrador
+
+Se esqueceu a senha, use o terminal privado da mesma instância e rode
+`python3 main.py --redefinir-admin`. Crie e confirme uma nova senha de pelo
+menos 15 caracteres. O Orion substitui a credencial local após validar a
+entrada e encerra as sessões anteriores. Memória, tarefas e agenda são
+preservadas. Em um ambiente sem cadastro, use `--cadastrar-admin`.

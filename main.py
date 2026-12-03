@@ -7,7 +7,7 @@ from clima import consultar_clima
 from comandos import mostrar_lembretes, tratar_agenda, tratar_memoria, tratar_tarefas
 from interface import ativar_modulo, mostrar_constelacao
 from internet import consultar_pagina, estado_leitura, verificar_portal_internet
-from memoria import ErroMemoria, obter_nome
+from memoria import ErroMemoria, migrar_memoria, obter_nome
 from pesquisa import pesquisar
 from seguranca import normalizar, verificar_comando
 
@@ -15,7 +15,7 @@ from seguranca import normalizar, verificar_comando
 def mostrar_cabecalho():
     print("=" * 48)
     print("ORION")
-    print("versão 0.7 — desenvolvimento")
+    print("versão 1.0.0-rc.1 — candidata")
     print("Inteligência a serviço das pessoas.")
     print("=" * 48)
 
@@ -220,6 +220,18 @@ if __name__ == "__main__":
         "--cadastrar-admin", action="store_true",
         help="cadastra o administrador pelo terminal privado",
     )
-    if parser.parse_args().cadastrar_admin:
+    parser.add_argument(
+        "--migrar-memoria", action="store_true",
+        help="migra a memória JSON para SQLite mantendo o original",
+    )
+    argumentos = parser.parse_args()
+    if argumentos.migrar_memoria:
+        try:
+            migrada = migrar_memoria()
+        except ErroMemoria as erro:
+            parser.exit(1, f"ORION: {erro}\n")
+        print("ORION: Memória migrada." if migrada else "ORION: A memória já usa SQLite.")
+        raise SystemExit(0)
+    if argumentos.cadastrar_admin:
         raise SystemExit(cadastrar_no_terminal())
     executar_orion()

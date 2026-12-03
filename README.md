@@ -1,6 +1,6 @@
 # ORION IA
 
-Inteligência a serviço das pessoas. Assistente pessoal em Python, **prévia de desenvolvimento da v0.7**.
+Inteligência a serviço das pessoas. Assistente pessoal em Python, **candidata 1.0.0-rc.1**.
 
 ## Executar
 
@@ -113,8 +113,8 @@ Execute `python3 orion_web.py` para abrir o painel local na porta 3000.
 O servidor escuta no loopback. Para acesso remoto, use o encaminhamento
 privado do ambiente, com endereço HTTPS e acesso restrito à sua conta.
 Entre com a senha definida por `python3 main.py --cadastrar-admin` na
-mesma instância. O painel inicial consulta a memória, as tarefas e a agenda.
-Para editar registros, continue usando o terminal nesta etapa.
+mesma instância. O painel permite editar a memória, gerenciar tarefas e seus
+prazos e prioridades, e criar ou cancelar compromissos e lembretes.
 
 ### Testar pelo Codespaces no celular
 
@@ -124,6 +124,43 @@ Abra a aba **Portas**, escolha **3000** e mantenha a visibilidade **Privada**.
 Abra o endereço encaminhado no navegador e entre com a senha de administrador
 cadastrada nesse Codespace.
 
-A prévia permite consultar dados pelo painel. Edite pelo terminal com
-`python3 main.py`. A suíte automatizada usa rede simulada e a validação
+O painel e o terminal compartilham os arquivos locais. A suíte automatizada
+usa rede simulada e a validação
 real das fontes externas no ambiente final segue pendente.
+
+
+## Consultas por texto e voz
+
+No painel autenticado, digite um comando como `minhas tarefas`,
+`qual é meu nome`, `agenda` ou `hora`. **Ditar comando** só inicia
+um reconhecimento local em navegadores compatíveis com o pacote pt-BR.
+Confira a transcrição e toque em **Consultar**. **Ouvir resposta** usa
+uma voz local em português quando disponível. Você pode interromper o
+microfone e a leitura. O Orion não grava nem recebe o áudio, apenas
+o texto que você confirmar no formulário. Todos os controles continuam
+disponíveis por texto.
+
+## Migrar a memória para SQLite
+
+Pare o painel e feche as sessões do terminal do Orion antes de migrar.
+Da mesma pasta que contém os dados, rode `python3 main.py --migrar-memoria`.
+A migração valida `memoria.json`, preserva o original e publica um arquivo
+`memoria.local.sqlite3` depois que a cópia estiver completa. Ao encontrar
+o banco, o terminal e o painel passam a usá-lo. Executar o comando mais de
+uma vez preserva as alterações já gravadas no SQLite.
+
+## Aceite da v1.0
+
+Rode `python3 -m unittest discover -s tests -q` e
+`node --test tests/test_voz.cjs`. No Codespace privado do Android, valide:
+
+- Login, saída e reabertura do painel pela porta 3000.
+- Edição no painel e leitura dos dados pelo terminal após reiniciar.
+- Migração com uma cópia da memória e verificação dos dados no painel.
+- Ditado manual e interrupção em aparelho compatível, leitura em português
+  e alternativa por texto.
+- Portal, pesquisa e clima com a rede real do ambiente de uso.
+
+Lembretes aparecem no Orion quando consultados. Notificações com o aplicativo
+fechado exigem um serviço de entrega. Finanças, arquivos e integrações das
+fases propostas 0.8–0.9 permanecem fora desta candidata.

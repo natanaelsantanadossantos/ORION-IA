@@ -2,6 +2,9 @@ import io
 import re
 import unittest
 from http.client import HTTPResponse
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import monotonic
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from urllib.parse import urlencode
@@ -12,7 +15,7 @@ from orion_web import PainelOrion
 class WebTest(unittest.TestCase):
     def setUp(self):
         self.servidor = SimpleNamespace(
-            validade=0, sessao=None, csrf_sessao=None, bloqueado_ate=0, falhas=0,
+            validade=0, sessao=None, csrf_sessao=None, mensagem="", bloqueado_ate=0, falhas=0,
         )
 
     def pedir(self, metodo, rota, *, cookie="", campos=None):
@@ -36,6 +39,7 @@ class WebTest(unittest.TestCase):
             patch("orion_web.carregar_memoria", return_value={"nome": "<b>Pessoa Teste</b>"}) as memoria,
             patch("orion_web.listar_tarefas", return_value=[]),
             patch("orion_web.listar_compromissos", return_value=[]),
+            patch("orion_web.consultar_lembretes", return_value=[]),
         ):
             status, cabecalhos, corpo = self.pedir("GET", "/")
             self.assertEqual(status, 200)
@@ -60,3 +64,58 @@ class WebTest(unittest.TestCase):
             status, _, _ = self.pedir("POST", "/sair", cookie=sessao, campos={"csrf": token_saida})
             self.assertEqual(status, 303)
             self.assertIn("Acesso privado", self.pedir("GET", "/", cookie=sessao)[2])
+
+    def test_edita_os_mesmos_dados_do_terminal(self):
+        import agenda
+        import memoria
+        import tarefas
+
+        pasta = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(memoria, "ARQUIVO_MEMORIA", pasta / "memoria.json"))
+        self.enterContext(patch.object(tarefas, "ARQUIVO_TAREFAS", pasta / "tarefas.sqlite3"))
+        self.enterContext(patch.object(agenda, "ARQUIVO_AGENDA", pasta / "agenda.sqlite3"))
+        self.servidor.validade = monotonic() + 60
+        self.servidor.sessao = "sessao-teste"
+        self.servidor.csrf_sessao = "csrf-teste"
+        cookie = "__Host-orion-sessao=sessao-teste"
+
+        def enviar(acao, *, sessao=cookie, csrf="csrf-teste", **campos):
+            return self.pedir("POST", "/alterar", cookie=sessao, campos={
+                "csrf": csrf, "acao": acao, **campos,
+            })[0]
+
+        self.assertEqual(enviar("salvar_memoria", sessao="", campo="nome", valor="Teste"), 403)
+        self.assertEqual(enviar("salvar_memoria", csrf="errado", campo="nome", valor="Teste"), 403)
+        self.assertEqual(memoria.obter_nome(), "")
+        self.assertEqual(enviar("salvar_memoria", campo="nome", valor="Pessoa Teste"), 303)
+        self.assertEqual(memoria.obter_nome(), "Pessoa Teste")
+        self.assertEqual(enviar("consultar", comando="Qual é meu nome?"), 303)
+        resposta = self.pedir("GET", "/", cookie=cookie)[2]
+        self.assertIn("Seu nome é Pessoa Teste.", resposta)
+        self.assertEqual(self.pedir("GET", "/voz.js")[0], 404)
+        voz_status, voz_headers, voz_script = self.pedir("GET", "/voz.js", cookie=cookie)
+        self.assertEqual(voz_status, 200)
+        self.assertIn("text/javascript", voz_headers["Content-Type"])
+        self.assertIn("processLocally = true", voz_script)
+        self.assertEqual(enviar("criar_tarefa", titulo="Roteiro"), 303)
+        self.assertEqual(enviar("editar_tarefa", id="1", titulo="Revisar roteiro"), 303)
+        self.assertEqual(enviar("prazo_tarefa", id="1", prazo="2026-12-10"), 303)
+        self.assertEqual(enviar("prioridade_tarefa", id="1", prioridade="alta"), 303)
+        self.assertEqual(tarefas.listar_tarefas()[0][3:], ("2026-12-10", "alta"))
+        self.assertEqual(enviar("concluir_tarefa", id="1"), 303)
+        self.assertEqual(tarefas.listar_tarefas()[0][:3], (1, "Revisar roteiro", 1))
+        self.assertEqual(enviar("excluir_tarefa", id="1"), 400)
+        self.assertEqual(enviar("excluir_tarefa", id="1", confirmar="sim"), 303)
+        self.assertFalse(tarefas.listar_tarefas())
+
+        campos = {"titulo": "Gravar episódio", "inicio": "2020-12-10T19:30"}
+        self.assertEqual(enviar("criar_agenda", **campos), 400)
+        self.assertFalse(agenda.listar_compromissos())
+        self.assertEqual(enviar("criar_agenda", confirmar="sim", **campos), 303)
+        self.assertEqual(enviar("lembrete_agenda", id="1", minutos="30"), 400)
+        self.assertEqual(enviar("lembrete_agenda", id="1", minutos="30", confirmar="sim"), 303)
+        self.assertIn("Gravar episódio", self.pedir("GET", "/", cookie=cookie)[2])
+        self.assertEqual(enviar("visto_agenda", id="1"), 303)
+        self.assertFalse(agenda.consultar_lembretes())
+        self.assertEqual(enviar("cancelar_agenda", id="1", confirmar="sim"), 303)
+        self.assertFalse(agenda.listar_compromissos())

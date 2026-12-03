@@ -92,3 +92,22 @@ class MemoriaTest(unittest.TestCase):
         self.assertFalse(memoria.salvar_memoria({"nome": "Pessoa Teste"}))
         self.assertTrue(self.arquivo.is_symlink())
         self.assertEqual(destino.read_text(encoding="utf-8"), "{}")
+
+    def test_migracao_para_sqlite_preserva_original_e_atualizacoes(self):
+        original = '{"nome": "Pessoa Teste", "extra": {"versao": 2}}'
+        self.arquivo.write_text(original, encoding="utf-8")
+        self.assertTrue(memoria.migrar_memoria())
+        self.assertTrue(memoria.definir_dado("cidade", "Belém"))
+        self.assertTrue(memoria.esquecer_dado("nome"))
+        self.assertFalse(memoria.migrar_memoria())
+        self.assertEqual(
+            memoria.carregar_memoria(),
+            {"extra": {"versao": 2}, "versao": 1, "cidade": "Belém"},
+        )
+        self.assertEqual(self.arquivo.read_text(encoding="utf-8"), original)
+
+    def test_migracao_de_json_invalido_nao_cria_banco(self):
+        self.arquivo.write_text("{", encoding="utf-8")
+        with self.assertRaises(memoria.ErroMemoria):
+            memoria.migrar_memoria()
+        self.assertFalse(memoria.arquivo_banco().exists())

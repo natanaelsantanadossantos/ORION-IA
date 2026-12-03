@@ -155,3 +155,26 @@
 - A publicação inclui Constelação, tarefas, agenda, lembretes de terminal,
   clima, pesquisa e painel móvel privado para consulta.
 - Validação com 36 testes. A v1.0 continua reservada ao lançamento final.
+
+## 03/12/2026 — Edição pelo painel privado
+
+- Formulários móveis para salvar e remover campos da memória, criar, editar,
+  concluir e excluir tarefas, e criar ou cancelar compromissos.
+- Gravação exige sessão e token de formulário. Remoções e alterações de
+  agenda pedem confirmação. Os dados são os mesmos do terminal.
+- Testes usam dados isolados e verificam sessão, token, confirmação e
+  persistência. Lembretes, prazos e prioridades seguem no terminal.
+
+## 03/12/2026 — Candidata 1.0.0-rc.1
+
+- Painel móvel administra memória, tarefas, prazos, prioridades, compromissos
+  e lembretes com a mesma persistência do terminal.
+- Consultas de texto e voz opcional. O ditado usa reconhecimento local pt-BR
+  com ativação manual, campo revisável e interrupção. A leitura requer uma
+  voz em português no dispositivo.
+- Migração SQLite explícita e idempotente da memória, com validação e
+  preservação do JSON. Gravações por campo são transacionais após a migração.
+- Testes de regressão em Python e verificações do fluxo de voz simulado em
+  Node. Aceite pendente no Android para áudio e rede externa.
+- Finanças, arquivos e integrações da proposta 0.8–0.9 continuam em aberto.
+  A candidata será revisada antes de marcar e publicar a versão final.

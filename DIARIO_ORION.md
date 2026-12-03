@@ -185,3 +185,13 @@
   forma atômica e a senha anterior perde a validade.
 - Sessões do painel e do terminal detectam a troca da credencial. Nenhum
   registro de memória, tarefa ou agenda é alterado.
+
+## 03/12/2026 — Compatibilidade de voz no Android
+
+- O painel oferece o serviço de voz do navegador quando o reconhecimento
+  local ou a voz local em português não estão disponíveis. Cada uso que
+  pode recorrer a um serviço externo exige confirmação na interface.
+- O fluxo de voz continua acionado manualmente. O comando ditado só é
+  enviado ao servidor após revisão e toque em Consultar.
+- Testes de voz simulados cobrem a alternativa no navegador e a recusa
+  de consentimento. O teste no aparelho permanece pendente.

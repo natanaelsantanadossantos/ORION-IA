@@ -56,3 +56,37 @@ test("ditado local inicia só por clique e deixa o comando para revisão", async
   elementos.get("#parar-orion").click();
   assert.equal(elementos.get("#parar-orion").hidden, true);
 });
+
+test("ditado do navegador só é iniciado com autorização", () => {
+  let permitido = false;
+  let iniciou = false;
+  class Reconhecimento {
+    start() { iniciou = true; }
+  }
+  const elementos = carregar({ SpeechRecognition: Reconhecimento, confirm: () => permitido });
+  const botao = elementos.get("#ditar-navegador");
+  assert.equal(botao.hidden, false);
+  botao.click();
+  assert.equal(iniciou, false);
+  permitido = true;
+  botao.click();
+  assert.equal(iniciou, true);
+});
+
+test("leitura com voz padrão só é iniciada com autorização", () => {
+  let permitido = false;
+  let fala;
+  const elementos = carregar({
+    confirm: () => permitido,
+    speechSynthesis: {
+      getVoices: () => [],
+      speak: (frase) => { fala = frase; },
+    },
+  });
+  const botao = elementos.get("#ouvir-orion");
+  botao.click();
+  assert.equal(fala, undefined);
+  permitido = true;
+  botao.click();
+  assert.equal(fala.lang, "pt-BR");
+});

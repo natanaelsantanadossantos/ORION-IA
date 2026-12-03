@@ -198,6 +198,7 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 <section><h2>Conversar com Orion</h2>{consulta}
 <div id="controles-voz" hidden>
 <button class="secundario" id="ditar-orion" type="button">Ditar comando</button>
+<button class="secundario" id="ditar-navegador" type="button" hidden>Ditar pelo navegador</button>
 <button class="secundario" id="parar-orion" type="button" hidden>Parar gravação</button>
 <button class="secundario" id="ouvir-orion" type="button" hidden>Ouvir resposta</button>
 <p id="estado-voz" role="status"></p>

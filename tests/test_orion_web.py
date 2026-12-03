@@ -96,7 +96,7 @@ class WebTest(unittest.TestCase):
         voz_status, voz_headers, voz_script = self.pedir("GET", "/voz.js", cookie=cookie)
         self.assertEqual(voz_status, 200)
         self.assertIn("text/javascript", voz_headers["Content-Type"])
-        self.assertIn("processLocally = true", voz_script)
+        self.assertIn("processLocally = local", voz_script)
         self.assertEqual(enviar("criar_tarefa", titulo="Roteiro"), 303)
         self.assertEqual(enviar("editar_tarefa", id="1", titulo="Revisar roteiro"), 303)
         self.assertEqual(enviar("prazo_tarefa", id="1", prazo="2026-12-10"), 303)

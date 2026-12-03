@@ -135,10 +135,12 @@ No painel autenticado, digite um comando como `minhas tarefas`,
 `qual é meu nome`, `agenda` ou `hora`. **Ditar comando** só inicia
 um reconhecimento local em navegadores compatíveis com o pacote pt-BR.
 Confira a transcrição e toque em **Consultar**. **Ouvir resposta** usa
-uma voz local em português quando disponível. Você pode interromper o
-microfone e a leitura. O Orion não grava nem recebe o áudio, apenas
-o texto que você confirmar no formulário. Todos os controles continuam
-disponíveis por texto.
+uma voz local em português quando disponível. Se o dispositivo não oferecer
+voz local, o Orion oferece o serviço de voz do navegador após confirmação
+explícita. Esse serviço pode processar o áudio do ditado ou o texto da
+resposta fora do dispositivo. O servidor do Orion recebe apenas o comando
+que você confirmar no formulário. A gravação e a leitura podem ser
+interrompidas, e os comandos também funcionam por texto.
 
 ## Migrar a memória para SQLite
 

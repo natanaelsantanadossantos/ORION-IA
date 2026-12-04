@@ -203,3 +203,17 @@
   erro de DNS, tempo limite e falha de certificado sem mostrar exceções brutas.
 - O ambiente Codex Cloud voltou a recusar a conexão HTTPS direta às três
   fontes. A validação real segue pendente no Codespace.
+
+## 04/12/2026 — Validação da candidata à v1.0
+
+- O proprietário confirmou o acesso ao painel privado pelo Android, o ditado
+  e a leitura em voz alta.
+- No Codespace, a pesquisa da Wikipédia retornou artigos com links, a
+  Open-Meteo retornou a previsão e o Portal Seguro abriu a documentação do
+  Python com título, endereço e trecho. A página não informou data de
+  publicação no metadado lido pelo Orion.
+- Na regressão local, passaram 43 testes Python e a suíte de voz em Node.
+  A migração SQLite foi verificada com dados fictícios.
+- A candidata segue em revisão no pull request #1. Lembretes ainda dependem
+  da consulta no Orion e as propostas de finanças, arquivos e integrações
+  continuam fora desta versão.

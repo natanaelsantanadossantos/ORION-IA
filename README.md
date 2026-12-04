@@ -125,8 +125,8 @@ Abra o endereço encaminhado no navegador e entre com a senha de administrador
 cadastrada nesse Codespace.
 
 O painel e o terminal compartilham os arquivos locais. A suíte automatizada
-usa rede simulada e a validação
-real das fontes externas no ambiente final segue pendente.
+usa rede simulada. As consultas reais foram verificadas no Codespace durante
+a revisão da candidata.
 
 
 ## Consultas por texto e voz

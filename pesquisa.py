@@ -3,7 +3,7 @@
 from html.parser import HTMLParser
 from http.client import HTTPException
 
-from internet import ErroPortal, consultar_json, leitura_habilitada, texto_seguro
+from internet import ErroPortal, consultar_json, leitura_habilitada, motivo_falha_rede, texto_seguro
 from seguranca import autorizar_capacidade
 
 
@@ -68,5 +68,7 @@ def pesquisar(tema, *, admin_autenticado=False):
         if not resultados:
             return "A Wikipédia em português não retornou resultados utilizáveis."
         return "Resultados da Wikipédia em português\n\n" + "\n\n".join(resultados)
-    except (ErroPortal, HTTPException, OSError, KeyError, LookupError, TypeError, ValueError):
-        return "Não foi possível consultar a Wikipédia em português agora."
+    except ErroPortal as erro:
+        return f"Consulta interrompida pelo Portal Seguro. {erro}"
+    except (HTTPException, OSError, KeyError, LookupError, TypeError, ValueError) as erro:
+        return f"Não foi possível consultar a Wikipédia em português agora. {motivo_falha_rede(erro)}"

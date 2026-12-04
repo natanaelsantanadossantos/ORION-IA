@@ -4,7 +4,7 @@ import math
 from datetime import date
 from http.client import HTTPException
 
-from internet import ErroPortal, consultar_json, leitura_habilitada, texto_seguro
+from internet import ErroPortal, consultar_json, leitura_habilitada, motivo_falha_rede, texto_seguro
 from memoria import carregar_memoria
 from seguranca import autorizar_capacidade
 
@@ -90,6 +90,8 @@ def consultar_clima(*, admin_autenticado=False):
             f"probabilidade máxima de chuva {chuva:g}%.\n"
             "Fonte: Open-Meteo (https://open-meteo.com/)."
         )
-    except (AttributeError, ErroPortal, HTTPException, IndexError, KeyError, OSError, TypeError,
-            ValueError, LookupError, OverflowError):
-        return "Não foi possível obter a previsão da Open-Meteo agora."
+    except ErroPortal as erro:
+        return f"Consulta interrompida pelo Portal Seguro. {erro}"
+    except (AttributeError, HTTPException, IndexError, KeyError, OSError, TypeError,
+            ValueError, LookupError, OverflowError) as erro:
+        return f"Não foi possível obter a previsão da Open-Meteo agora. {motivo_falha_rede(erro)}"

@@ -112,8 +112,10 @@ def executar_orion():
                 print("ORION: Sessão administrativa encerrada.")
                 continue
 
-            palavras_pesquisa = pergunta.split(maxsplit=1)
-            if normalizar(palavras_pesquisa[0]) == "pesquisar":
+            # Teclados móveis podem inserir separadores invisíveis ao colar.
+            entrada_pesquisa = pergunta.replace("\u200b", " ").replace("\ufeff", "").strip()
+            palavras_pesquisa = entrada_pesquisa.split(maxsplit=1)
+            if palavras_pesquisa and normalizar(palavras_pesquisa[0]).rstrip(":") == "pesquisar":
                 ativar_modulo("internet")
                 tema = palavras_pesquisa[1] if len(palavras_pesquisa) == 2 else ""
                 print(f"ORION: {pesquisar(tema, admin_autenticado=admin_autenticado)}")
@@ -181,7 +183,7 @@ def executar_orion():
                 hoje = datetime.now()
                 print(f"ORION: Hoje é {hoje.strftime('%d/%m/%Y')}.")
 
-            elif "internet" in texto or "pesquisar" in texto:
+            elif comando == "internet":
                 ativar_modulo("internet")
                 ativar_modulo("segurança")
 

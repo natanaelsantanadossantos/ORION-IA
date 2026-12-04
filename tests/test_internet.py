@@ -92,3 +92,15 @@ class InternetTest(unittest.TestCase):
         self.assertIn("tipo de conteúdo inesperado", self.consultar())
         self.conexao.return_value.getresponse.side_effect = TimeoutError
         self.assertIn("Não foi possível ler", self.consultar())
+
+    def test_erro_de_rede_mostra_diagnostico_sem_detalhes_internos(self):
+        for erro, mensagem in (
+            (ConnectionRefusedError("detalhe interno"), "HTTPS foi recusada"),
+            (socket.gaierror("detalhe interno"), "DNS"),
+            (TimeoutError("detalhe interno"), "tempo limite"),
+        ):
+            with self.subTest(erro=type(erro)):
+                self.conexao.return_value.getresponse.side_effect = erro
+                resultado = self.consultar()
+                self.assertIn(mensagem, resultado)
+                self.assertNotIn("detalhe interno", resultado)

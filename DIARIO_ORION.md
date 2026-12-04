@@ -195,3 +195,11 @@
   enviado ao servidor após revisão e toque em Consultar.
 - Testes de voz simulados cobrem a alternativa no navegador e a recusa
   de consentimento. O teste no aparelho permanece pendente.
+
+## 04/12/2026 — Diagnóstico de rede para o aceite da v1.0
+
+- O proprietário confirmou ditado e leitura em voz alta no Android.
+- O Portal Seguro, a pesquisa e o clima passaram a indicar recusa de conexão,
+  erro de DNS, tempo limite e falha de certificado sem mostrar exceções brutas.
+- O ambiente Codex Cloud voltou a recusar a conexão HTTPS direta às três
+  fontes. A validação real segue pendente no Codespace.

@@ -22,7 +22,7 @@ class PesquisaTest(unittest.TestCase):
         self.simular([{"pageid": 42, "title": "São Paulo", "snippet": "<b>São Paulo</b> &amp; região."}])
         saida = io.StringIO()
         with (
-            patch("builtins.input", side_effect=["entrar admin", "PESQUISAR São Paulo", "sair"]),
+            patch("builtins.input", side_effect=["entrar admin", "PESQUISAR\u200bSão Paulo", "sair"]),
             patch("main.ler_senha"),
             patch("main.autenticar_administrador", return_value=True),
             redirect_stdout(saida),

@@ -4,6 +4,7 @@ import ipaddress
 import json
 import os
 import socket
+import ssl
 from html.parser import HTMLParser
 from http.client import HTTPSConnection, HTTPException
 from time import monotonic
@@ -171,6 +172,20 @@ def estado_leitura(*, admin_autenticado=False):
     return "Disponível"
 
 
+def motivo_falha_rede(erro):
+    if isinstance(erro, ssl.SSLCertVerificationError):
+        return "A verificação do certificado HTTPS falhou."
+    if isinstance(erro, socket.gaierror):
+        return "O ambiente não conseguiu resolver o endereço da fonte (DNS)."
+    if isinstance(erro, TimeoutError):
+        return "A fonte não respondeu dentro do tempo limite."
+    if isinstance(erro, ConnectionRefusedError):
+        return "A conexão HTTPS foi recusada."
+    if isinstance(erro, OSError):
+        return "Não foi possível estabelecer uma conexão HTTPS no ambiente atual."
+    return "A fonte retornou uma resposta inesperada."
+
+
 def consultar_pagina(url, *, admin_autenticado=False):
     if estado_leitura(admin_autenticado=admin_autenticado) != "Disponível":
         return "Leitura desativada. É necessário habilitar o Portal Seguro e entrar como administrador."
@@ -190,8 +205,8 @@ def consultar_pagina(url, *, admin_autenticado=False):
         return f"{titulo}\nFonte: {texto_seguro(destino, 2048)}\nData: {data}\nTrecho da fonte: {trecho}"
     except ErroPortal as erro:
         return str(erro)
-    except (OSError, HTTPException, LookupError, ValueError):
-        return "Não foi possível ler a fonte. Verifique o endereço ou tente novamente."
+    except (OSError, HTTPException, LookupError, ValueError) as erro:
+        return f"Não foi possível ler a fonte. {motivo_falha_rede(erro)}"
 
 
 def verificar_portal_internet():

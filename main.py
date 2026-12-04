@@ -1,15 +1,23 @@
+import argparse
+import getpass
 from datetime import datetime
 
-from interface import ativar_modulo
-from internet import verificar_portal_internet
-from memoria import definir_nome, obter_nome
-from seguranca import verificar_comando
+from administrador import (
+    autenticar_administrador, cadastrar_no_terminal, ler_senha, versao_credencial,
+)
+from clima import consultar_clima
+from comandos import mostrar_lembretes, tratar_agenda, tratar_memoria, tratar_tarefas
+from interface import ativar_modulo, mostrar_constelacao
+from internet import consultar_pagina, estado_leitura, verificar_portal_internet
+from memoria import ErroMemoria, migrar_memoria, obter_nome
+from pesquisa import pesquisar
+from seguranca import normalizar, verificar_comando
 
 
 def mostrar_cabecalho():
     print("=" * 48)
     print("ORION")
-    print("versão 0.6 — Bellatrix")
+    print("versão 1.0.0-rc.1 — candidata")
     print("Inteligência a serviço das pessoas.")
     print("=" * 48)
 
@@ -22,12 +30,20 @@ def mostrar_ajuda():
     print("- como está")
     print("- nome")
     print("- meu nome é Natanael")
-    print("- qual é meu nome")
+    print("- qual é meu nome / minha cidade / meu trabalho")
+    print("- lembrar cidade São Paulo / corrigir trabalho Designer")
+    print("- consultar memória / esquecer cidade")
     print("- objetivo")
     print("- hora")
     print("- data")
-    print("- internet")
-    print("- ajuda")
+    print("- internet / ler página <URL> / clima / pesquisar <tema>")
+    print("- tarefas / tarefa criar Revisar roteiro")
+    print("- tarefa editar 1 Novo título / tarefa concluir 1 / tarefa excluir 1")
+    print("- tarefa prazo 1 2026-12-10 / tarefa prioridade 1 alta")
+    print("- agenda / agenda criar 2026-12-10 19:30 Gravar podcast")
+    print("- agenda cancelar 1 / agenda lembrete 1 30 / agenda lembretes / agenda visto 1")
+    print("- ajuda / constelação")
+    print("- entrar admin / painel admin / sair admin")
     print("- sair")
 
 
@@ -45,6 +61,9 @@ def criar_saudacao():
 
 def executar_orion():
     mostrar_cabecalho()
+    mostrar_lembretes(ao_iniciar=True)
+    admin_autenticado = False
+    credencial_da_sessao = None
 
     while True:
         try:
@@ -68,38 +87,71 @@ def executar_orion():
                 print("ORION: Até logo!")
                 break
 
-            elif texto.startswith("meu nome é "):
-                ativar_modulo("memória")
-
-                nome = pergunta[11:].strip()
-
-                if definir_nome(nome):
-                    print(f"ORION: Prazer, {nome}. Vou lembrar do seu nome.")
+            if admin_autenticado and credencial_da_sessao != versao_credencial():
+                admin_autenticado = False
+                print("ORION: A credencial mudou. Entre como administrador novamente.")
+            comando = normalizar(pergunta)
+            if comando == "entrar admin":
+                try:
+                    senha = ler_senha("Senha de administrador: ")
+                    credencial_da_sessao = versao_credencial()
+                    admin_autenticado = autenticar_administrador(senha)
+                    del senha
+                except getpass.GetPassWarning:
+                    admin_autenticado = False
+                    print("ORION: Use um terminal com entrada oculta.")
+                    continue
+                if admin_autenticado:
+                    print("ORION: Sessão administrativa iniciada.")
                 else:
-                    print("ORION: Não consegui identificar seu nome.")
+                    print("ORION: Acesso administrativo negado.")
+                continue
 
-            elif texto.startswith("meu nome e "):
-                ativar_modulo("memória")
+            if comando == "sair admin":
+                admin_autenticado = False
+                print("ORION: Sessão administrativa encerrada.")
+                continue
 
-                nome = pergunta[11:].strip()
+            # Teclados móveis podem inserir separadores invisíveis ao colar.
+            entrada_pesquisa = pergunta.replace("\u200b", " ").replace("\ufeff", "").strip()
+            palavras_pesquisa = entrada_pesquisa.split(maxsplit=1)
+            if palavras_pesquisa and normalizar(palavras_pesquisa[0]).rstrip(":") == "pesquisar":
+                ativar_modulo("internet")
+                tema = palavras_pesquisa[1] if len(palavras_pesquisa) == 2 else ""
+                print(f"ORION: {pesquisar(tema, admin_autenticado=admin_autenticado)}")
+                continue
 
-                if definir_nome(nome):
-                    print(f"ORION: Prazer, {nome}. Vou lembrar do seu nome.")
+            if comando == "clima":
+                ativar_modulo("clima")
+                print(f"ORION: {consultar_clima(admin_autenticado=admin_autenticado)}")
+                continue
+
+            if comando == "constelacao":
+                mostrar_constelacao(
+                    estado_leitura(admin_autenticado=admin_autenticado), admin_autenticado
+                )
+                continue
+
+            if comando == "painel admin":
+                if admin_autenticado:
+                    print("ORION: Administrador autenticado neste terminal.")
                 else:
-                    print("ORION: Não consegui identificar seu nome.")
+                    print("ORION: Acesso negado. Use entrar admin.")
+                continue
 
-            elif "qual é meu nome" in texto or "qual e meu nome" in texto:
-                ativar_modulo("memória")
-
-                nome = obter_nome()
-
-                if nome:
-                    print(f"ORION: Seu nome é {nome}.")
+            palavras = pergunta.split(maxsplit=2)
+            if len(palavras) >= 2 and normalizar(" ".join(palavras[:2])) == "ler pagina":
+                ativar_modulo("internet")
+                ativar_modulo("segurança")
+                if len(palavras) == 2:
+                    print("ORION: Use ler página <URL>.")
                 else:
-                    print(
-                        "ORION: Ainda não sei seu nome. "
-                        "Diga: meu nome é Natanael."
-                    )
+                    resultado = consultar_pagina(palavras[2], admin_autenticado=admin_autenticado)
+                    print(f"ORION: {resultado}")
+                continue
+
+            if tratar_memoria(pergunta) or tratar_tarefas(pergunta) or tratar_agenda(pergunta):
+                continue
 
             elif "ajuda" in texto or "comandos" in texto:
                 mostrar_ajuda()
@@ -131,7 +183,7 @@ def executar_orion():
                 hoje = datetime.now()
                 print(f"ORION: Hoje é {hoje.strftime('%d/%m/%Y')}.")
 
-            elif "internet" in texto or "pesquisar" in texto:
+            elif comando == "internet":
                 ativar_modulo("internet")
                 ativar_modulo("segurança")
 
@@ -156,6 +208,13 @@ def executar_orion():
                 ativar_modulo("aprendizado")
                 print("ORION: Ainda estou aprendendo. Pode reformular?")
 
+        except ErroMemoria as erro:
+            ativar_modulo("memória")
+            print(f"ORION: {erro}")
+
+        except EOFError:
+            break
+
         except KeyboardInterrupt:
             print("\nORION: Encerramento solicitado. Até logo!")
             break
@@ -167,4 +226,28 @@ def executar_orion():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="ORION IA")
+    operacoes = parser.add_mutually_exclusive_group()
+    operacoes.add_argument(
+        "--cadastrar-admin", action="store_true",
+        help="cadastra o administrador pelo terminal privado",
+    )
+    operacoes.add_argument(
+        "--redefinir-admin", action="store_true",
+        help="troca a senha do administrador no terminal privado",
+    )
+    operacoes.add_argument(
+        "--migrar-memoria", action="store_true",
+        help="migra a memória JSON para SQLite mantendo o original",
+    )
+    argumentos = parser.parse_args()
+    if argumentos.migrar_memoria:
+        try:
+            migrada = migrar_memoria()
+        except ErroMemoria as erro:
+            parser.exit(1, f"ORION: {erro}\n")
+        print("ORION: Memória migrada." if migrada else "ORION: A memória já usa SQLite.")
+        raise SystemExit(0)
+    if argumentos.cadastrar_admin or argumentos.redefinir_admin:
+        raise SystemExit(cadastrar_no_terminal(redefinir=argumentos.redefinir_admin))
     executar_orion()

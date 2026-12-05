@@ -11,7 +11,7 @@ from memoria import CAMPOS, carregar_memoria, definir_dado, definir_nome, esquec
 from seguranca import normalizar
 from tarefas import (
     concluir_tarefa, criar_tarefa, definir_prazo, definir_prioridade, editar_tarefa,
-    excluir_tarefa, listar_tarefas, validar_titulo,
+    excluir_tarefa, validar_titulo,
 )
 
 
@@ -20,9 +20,7 @@ def tratar_memoria(pergunta):
     texto = normalizar(" ".join(palavras))
     comando, _, campo = texto.partition(" ")
 
-    if texto in ("meu nome", "qual e meu nome"):
-        comando, campo = "consultar", "nome"
-    elif texto in ("minha cidade", "qual e minha cidade"):
+    if texto in ("minha cidade", "qual e minha cidade"):
         comando, campo = "consultar", "cidade"
     elif texto in ("meu trabalho", "qual e meu trabalho"):
         comando, campo = "consultar", "trabalho"
@@ -75,20 +73,7 @@ def tratar_tarefas(pergunta):
     try:
         acao = normalizar(partes[1]) if len(partes) > 1 else "listar"
         argumento = partes[2] if len(partes) > 2 else ""
-        if acao == "listar" and not argumento:
-            tarefas = listar_tarefas()
-            if not tarefas:
-                print("ORION: Você ainda não tem tarefas.")
-            for identificador, titulo, concluida, prazo, prioridade in tarefas:
-                estado = "Concluída" if concluida else "Pendente"
-                linha = f"ORION: #{identificador} — {estado} — {titulo}"
-                if prazo:
-                    linha += f" — Prazo: {prazo}"
-                if prioridade:
-                    rotulo = "média" if prioridade == "media" else prioridade
-                    linha += f" — Prioridade: {rotulo}"
-                print(linha)
-        elif acao == "criar":
+        if acao == "criar":
             identificador = criar_tarefa(argumento)
             print(f"ORION: Tarefa #{identificador} criada.")
         elif acao in ("prazo", "prioridade"):
@@ -148,16 +133,7 @@ def tratar_agenda(pergunta):
     acao = normalizar(partes[1]) if len(partes) > 1 else "listar"
     argumento = partes[2] if len(partes) > 2 else ""
     try:
-        if acao == "listar" and not argumento:
-            fuso = fuso_agenda()
-            compromissos = listar_compromissos()
-            print(f"ORION: Agenda ({fuso.key})")
-            if not compromissos:
-                print("ORION: Você ainda não tem compromissos.")
-            for identificador, titulo, inicio in compromissos:
-                horario = datetime.fromisoformat(inicio).astimezone(fuso).strftime(FORMATO)
-                print(f"ORION: #{identificador} — {horario} — {titulo}")
-        elif acao == "lembretes" and not argumento:
+        if acao == "lembretes" and not argumento:
             mostrar_lembretes()
         elif acao == "lembrete":
             campos = argumento.split()

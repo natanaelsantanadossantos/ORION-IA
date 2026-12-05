@@ -226,3 +226,11 @@
   O proprietário validou voz no Android e consultas reais no Codespace.
 - A lista de conferência do lançamento está em [CONFERENCIA_V1.md](CONFERENCIA_V1.md).
 - A versão 2.0 terá planejamento e validação próprios.
+
+## 05/12/2026 — Início do ciclo pós-v1.0
+
+- As consultas de nome, tarefas, agenda e hora compartilham o mesmo tratamento
+  no painel e no terminal. As listas incluem IDs, estados e detalhes salvos.
+- A consulta de hora usa o fuso da agenda. O painel mantém as alterações
+  nos formulários próprios, com acesso e confirmações já existentes.
+- A primeira entrega prepara a integração futura de um modelo opcional.

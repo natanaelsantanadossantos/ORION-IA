@@ -20,7 +20,8 @@ from agenda import (
     interpretar_horario, listar_compromissos,
 )
 from comandos import ler_identificador
-from seguranca import normalizar
+from consultas import responder_consulta
+from seguranca import verificar_comando
 from memoria import ErroMemoria, carregar_memoria, definir_dado, esquecer_dado
 from tarefas import (
     concluir_tarefa, criar_tarefa, definir_prazo, definir_prioridade, editar_tarefa,
@@ -52,7 +53,7 @@ details{margin-top:.75rem}summary{cursor:pointer;color:#becbff;padding:.45rem 0}
 details form,section>form{margin-block:.75rem}form+form{margin-top:.65rem}
 input[type=checkbox]{width:auto;min-height:auto;margin:.25rem .45rem .75rem 0}
 .secundario{background:transparent;color:#becbff;border:1px solid #65718f}
-.feedback{padding:.8rem 1rem;border:1px solid #65718f;border-radius:.6rem}
+.feedback{white-space:pre-line;padding:.8rem 1rem;border:1px solid #65718f;border-radius:.6rem}
 """
 
 
@@ -217,7 +218,14 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 def aplicar_alteracao(campos):
     acao = campos.get("acao")
     if acao == "consultar":
-        return responder_consulta(campos.get("comando", ""))
+        comando = campos.get("comando", "")
+        permitido, mensagem = verificar_comando(comando)
+        if not permitido:
+            return mensagem
+        consulta = responder_consulta(comando)
+        if consulta is not None:
+            return consulta[1]
+        return "Você pode perguntar o seu nome, consultar tarefas, agenda ou hora."
     if acao == "salvar_memoria":
         valor = validar_titulo(campos.get("valor", ""))
         if definir_dado(campos.get("campo"), valor):
@@ -275,30 +283,6 @@ def aplicar_alteracao(campos):
     else:
         raise ValueError("Ação desconhecida.")
     raise ValueError("Não foi possível alterar a memória.")
-
-def responder_consulta(comando):
-    texto = normalizar(comando.rstrip(" .?!"))
-    if texto in ("meu nome", "qual e meu nome"):
-        nome = carregar_memoria().get("nome")
-        return f"Seu nome é {nome}." if nome else "Você ainda não cadastrou seu nome."
-    if texto in ("tarefas", "minhas tarefas", "quais sao minhas tarefas"):
-        pendentes = [titulo for _, titulo, feita, _, _ in listar_tarefas() if not feita]
-        if not pendentes:
-            return "Você não tem tarefas pendentes."
-        return "Tarefas pendentes: " + "; ".join(pendentes[:5]) + "."
-    if texto in ("agenda", "meus compromissos"):
-        fuso = fuso_agenda()
-        agora = datetime.now(fuso)
-        for _, titulo, inicio in listar_compromissos():
-            horario = datetime.fromisoformat(inicio).astimezone(fuso)
-            if horario >= agora:
-                return f"Próximo compromisso: {titulo}, em {horario:%d/%m às %H:%M}."
-        return "Você não tem compromissos futuros."
-    if texto in ("hora", "que horas sao"):
-        return f"Agora são {datetime.now(fuso_agenda()):%H:%M}."
-    return "Você pode perguntar o seu nome, consultar tarefas, agenda ou hora."
-
-
 
 def exigir_confirmacao(campos):
     if campos.get("confirmar") != "sim":

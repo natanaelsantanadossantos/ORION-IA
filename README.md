@@ -1,6 +1,167 @@
-# ORION-IA
-Projeto de assistente pessoal inteligente
-Objetivo:
-Criar IA capaz de auxiliar em tarefas,organização, automação e integração natural. 
-Verção atual:
-ORIONv0.1 - Genesis
+# ORION IA
+
+Inteligência a serviço das pessoas. Assistente pessoal em Python, **v1.0.0**.
+
+## Executar
+
+Com Python 3.12 (versão verificada), abra a pasta do projeto e rode `python3 main.py`.
+Pelo Android, abra um terminal no ambiente de desenvolvimento em nuvem, como o
+Codespaces pelo navegador, e use o mesmo comando. O modo texto usa a biblioteca
+padrão do Python.
+
+## Memória local
+
+- `meu nome é Pessoa Teste` ou `lembrar cidade São Paulo` solicita o armazenamento.
+- `corrigir trabalho Designer` atualiza o valor.
+- `consultar memória` lista os dados. `minha cidade`, `meu trabalho` e
+  `qual é meu nome` consultam um campo.
+- `esquecer cidade` remove o campo.
+
+Use apenas os campos nome, cidade e trabalho. O arquivo local `memoria.json`
+é ignorado pelo Git. A versão antiga do arquivo é migrada na primeira gravação.
+Se o Orion informar que o arquivo está inválido, guarde uma cópia e corrija-o
+antes de tentar escrever novamente.
+
+Para testar, rode `python3 -m unittest discover -s tests -v`.
+
+Veja o [Diário do ORION](DIARIO_ORION.md) para a auditoria e o andamento.
+
+## Administrador único
+
+No terminal privado da sua própria instância, execute
+`python3 main.py --cadastrar-admin`. Defina e confirme uma senha de pelo menos
+15 caracteres no próprio terminal. Pelo celular, use o terminal do Codespaces
+ou do seu ambiente privado no navegador.
+
+Depois, execute `python3 main.py`. Use `entrar admin` para autenticar,
+`painel admin` para verificar a sessão e `sair admin` para encerrá-la. Sair do
+ORION também encerra a sessão. O cadastro usa uma credencial derivada da senha
+no arquivo local ignorado `administrador.local.json`. Cada instância privada
+tem seu próprio cadastro. A etapa atual cobre o terminal privado, onde o
+proprietário controla a conta do sistema e o acesso aos arquivos.
+
+## Portal Seguro de Internet
+
+A leitura fica desativada por padrão. Para habilitá-la na sua instância privada,
+inicie com `ORION_PORTAL_LEITURA=1 python3 main.py`, use `entrar admin` e
+digite `ler página https://docs.python.org/pt-br/3/`. A consulta aceita URLs
+HTTPS de `docs.python.org`. O resultado inclui um trecho da página, a fonte
+e título e data quando disponíveis. A pesquisa por tema é descrita abaixo. A suíte simula a rede.
+
+## Constelação
+
+Digite `constelação` no prompt do Orion para ver os módulos. O Núcleo de
+Segurança aparece em destaque. O estado do Portal Seguro reflete a configuração
+de leitura e o login atual. A consulta ao painel usa apenas o estado local.
+
+## Tarefas pessoais
+
+No prompt do Orion, use:
+
+- `tarefa criar Revisar roteiro`
+- `tarefas` para listar pendentes e concluídas com seus números.
+- `tarefa editar 1 Revisar roteiro do episódio`
+- `tarefa concluir 1`
+- `tarefa excluir 1`
+
+Use o número que o Orion mostrar na lista. As tarefas ficam no arquivo
+`tarefas.local.sqlite3`, ignorado pelo Git e vinculado ao ambiente em que
+foram criadas. Esta etapa adiciona o controle básico de tarefas.
+
+Para acrescentar detalhes a uma tarefa, use `tarefa prazo 1 2026-12-10`
+(data no formato AAAA-MM-DD) e `tarefa prioridade 1 alta` (baixa, média ou
+alta). Use `tarefa prazo 1 limpar` ou `tarefa prioridade 1 limpar` para
+remover cada campo. O comando `tarefas` exibe os campos preenchidos.
+
+## Agenda local
+
+- `agenda criar 2026-12-10 19:30 Gravar podcast` prepara um compromisso.
+- `agenda` lista os compromissos por horário.
+- `agenda cancelar 1` pede confirmação para retirar o compromisso da lista.
+
+Responda `sim` para confirmar uma alteração. O padrão é `America/Sao_Paulo`.
+Para mudar o fuso de entrada e exibição, defina `ORION_FUSO_HORARIO` com um
+identificador IANA antes de iniciar o Orion. A agenda guarda os horários em UTC
+em `agenda.local.sqlite3`, ignorado pelo Git. A entrega atual é a agenda local.
+Notificações e calendários externos são etapas futuras.
+
+Para preparar um aviso, use `agenda lembrete 1 30` e confirme. O aviso passa
+a aparecer 30 minutos antes do compromisso, ao abrir o Orion ou ao usar
+`agenda lembretes`. Use `agenda visto 1` para reconhecer um aviso pendente.
+Agendar de novo substitui a antecedência anterior. Um compromisso cancelado
+perde seu lembrete. Os avisos ficam disponíveis no terminal, sem entrega em
+segundo plano ou notificações no celular.
+
+## Clima
+
+Cadastre a cidade com `lembrar cidade São Paulo`. Com o Portal Seguro
+habilitado e uma sessão administrativa ativa, digite `clima`. A consulta
+envia o nome da cidade à Open-Meteo para localizar o município e usa as
+coordenadas retornadas para buscar a previsão diária. Se houver mais de um
+local, escolha um na lista. O resultado mostra data, temperaturas, chance
+de chuva e fonte.
+
+## Pesquisa por tema
+
+Use `pesquisar <tema>` com o Portal Seguro habilitado e uma sessão
+administrativa ativa. O Orion envia o tema à Wikipédia em português e
+mostra até três resultados enciclopédicos, com trechos e links dos artigos.
+
+## Painel móvel privado
+
+Execute `python3 orion_web.py` para abrir o painel local na porta 3000.
+O servidor escuta no loopback. Para acesso remoto, use o encaminhamento
+privado do ambiente, com endereço HTTPS e acesso restrito à sua conta.
+Entre com a senha definida por `python3 main.py --cadastrar-admin` na
+mesma instância. O painel permite editar a memória, gerenciar tarefas e seus
+prazos e prioridades, e criar ou cancelar compromissos e lembretes.
+
+### Testar pelo Codespaces no celular
+
+Abra a branch de revisão no seu Codespace ou atualize o Codespace existente
+com `git pull --ff-only`. No terminal do Codespace, rode `python3 orion_web.py`.
+Abra a aba **Portas**, escolha **3000** e mantenha a visibilidade **Privada**.
+Abra o endereço encaminhado no navegador e entre com a senha de administrador
+cadastrada nesse Codespace.
+
+O painel e o terminal compartilham os arquivos locais. A suíte automatizada
+usa rede simulada. As consultas reais foram verificadas no Codespace durante
+a revisão da candidata.
+
+
+## Consultas por texto e voz
+
+No painel autenticado, digite um comando como `minhas tarefas`,
+`qual é meu nome`, `agenda` ou `hora`. **Ditar comando** só inicia
+um reconhecimento local em navegadores compatíveis com o pacote pt-BR.
+Confira a transcrição e toque em **Consultar**. **Ouvir resposta** usa
+uma voz local em português quando disponível. Se o dispositivo não oferecer
+voz local, o Orion oferece o serviço de voz do navegador após confirmação
+explícita. Esse serviço pode processar o áudio do ditado ou o texto da
+resposta fora do dispositivo. O servidor do Orion recebe apenas o comando
+que você confirmar no formulário. A gravação e a leitura podem ser
+interrompidas, e os comandos também funcionam por texto.
+
+## Migrar a memória para SQLite
+
+Pare o painel e feche as sessões do terminal do Orion antes de migrar.
+Da mesma pasta que contém os dados, rode `python3 main.py --migrar-memoria`.
+A migração valida `memoria.json`, preserva o original e publica um arquivo
+`memoria.local.sqlite3` depois que a cópia estiver completa. Ao encontrar
+o banco, o terminal e o painel passam a usá-lo. Executar o comando mais de
+uma vez preserva as alterações já gravadas no SQLite.
+
+## Conferência da v1.0
+
+Use a [lista de conferência pelo celular](CONFERENCIA_V1.md) para validar
+a versão no seu Codespace. A suíte local usa `python3 -m unittest discover -s tests -q`
+e `node --test tests/test_voz.cjs`. Lembretes ficam disponíveis no Orion.
+Notificações em segundo plano, finanças, arquivos e integrações são etapas futuras.
+
+### Redefinir a senha de administrador
+
+Se esqueceu a senha, use o terminal privado da mesma instância e rode
+`python3 main.py --redefinir-admin`. Crie e confirme uma nova senha de pelo
+menos 15 caracteres. O Orion substitui a credencial local após validar a
+entrada e encerra as sessões anteriores. Memória, tarefas e agenda são
+preservadas. Em um ambiente sem cadastro, use `--cadastrar-admin`.

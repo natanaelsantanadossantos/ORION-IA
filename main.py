@@ -45,6 +45,7 @@ def mostrar_ajuda():
     print("- agenda / agenda criar 2026-12-10 19:30 Gravar podcast")
     print("- agenda cancelar 1 / agenda lembrete 1 30 / agenda lembretes / agenda visto 1")
     print("- ajuda / constelação")
+    print("- perguntar <consulta>, com modelo local configurado")
     print("- entrar admin / painel admin / sair admin")
     print("- sair")
 
@@ -152,7 +153,7 @@ def executar_orion():
                     print(f"ORION: {resultado}")
                 continue
 
-            consulta = responder_consulta(pergunta)
+            consulta = responder_consulta(pergunta, admin_autenticado=admin_autenticado)
             if consulta is not None:
                 modulo, resultado = consulta
                 ativar_modulo(modulo)

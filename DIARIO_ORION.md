@@ -234,3 +234,11 @@
 - A consulta de hora usa o fuso da agenda. O painel mantém as alterações
   nos formulários próprios, com acesso e confirmações já existentes.
 - A primeira entrega prepara a integração futura de um modelo opcional.
+
+## 05/12/2026 — Protótipo de interpretação com modelo local
+
+- `perguntar` dá acesso opcional a um classificador Ollama na própria
+  instância, com configuração explícita e sessão administrativa.
+- O resultado só pode selecionar quatro consultas já existentes. Testes
+  simulam o modelo, o timeout e resultados fora das categorias previstas.
+- A validação com um modelo instalado no ambiente de uso está pendente.

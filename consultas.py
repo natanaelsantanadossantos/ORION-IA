@@ -4,6 +4,7 @@ from datetime import datetime
 
 from agenda import FORMATO, fuso_agenda, listar_compromissos
 from memoria import obter_nome
+from modelo_local import LIMITE_PERGUNTA, classificar_consulta
 from seguranca import normalizar
 from tarefas import listar_tarefas
 
@@ -43,17 +44,30 @@ def consultar_hora():
 
 
 CONSULTAS = (
-    (("meu nome", "qual e meu nome", "consultar nome"), "memória", consultar_nome),
-    (("tarefas", "tarefa", "tarefas listar", "tarefa listar",
+    ("nome", ("meu nome", "qual e meu nome", "consultar nome"), "memória", consultar_nome),
+    ("tarefas", ("tarefas", "tarefa", "tarefas listar", "tarefa listar",
       "minhas tarefas", "quais sao minhas tarefas"), "tarefas", consultar_tarefas),
-    (("agenda", "agenda listar", "meus compromissos"), "agenda", consultar_agenda),
-    (("hora", "que horas sao"), "tempo", consultar_hora),
+    ("agenda", ("agenda", "agenda listar", "meus compromissos"), "agenda", consultar_agenda),
+    ("hora", ("hora", "que horas sao"), "tempo", consultar_hora),
 )
 
 
-def responder_consulta(pergunta):
+def responder_consulta(pergunta, *, admin_autenticado=False):
     texto = normalizar(pergunta.strip().rstrip(".?!").strip())
-    for aliases, modulo, consultar in CONSULTAS:
+    for _, aliases, modulo, consultar in CONSULTAS:
         if texto in aliases:
             return modulo, consultar()
-    return None
+    partes = pergunta.split(maxsplit=1)
+    if not partes or normalizar(partes[0]) != "perguntar":
+        return None
+    if not admin_autenticado:
+        return "segurança", "Entre como administrador para usar o modelo local."
+    pergunta_modelo = partes[1].strip() if len(partes) == 2 else ""
+    if not 0 < len(pergunta_modelo) <= LIMITE_PERGUNTA or not pergunta_modelo.isprintable():
+        return "sistema", "Use perguntar seguido de uma pergunta de até 200 caracteres."
+
+    categoria = classificar_consulta(pergunta_modelo, tuple(item[0] for item in CONSULTAS))
+    for intencao, _, modulo, consultar in CONSULTAS:
+        if categoria == intencao:
+            return modulo, consultar()
+    return "sistema", "Use um comando direto: meu nome, tarefas, agenda ou hora."

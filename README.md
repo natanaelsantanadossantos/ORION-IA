@@ -165,3 +165,24 @@ Se esqueceu a senha, use o terminal privado da mesma instância e rode
 menos 15 caracteres. O Orion substitui a credencial local após validar a
 entrada e encerra as sessões anteriores. Memória, tarefas e agenda são
 preservadas. Em um ambiente sem cadastro, use `--cadastrar-admin`.
+
+## Modelo local opcional
+
+O Orion continua aceitando comandos diretos como `tarefas` e `hora`.
+Para testar perguntas em linguagem natural, execute um Ollama local com
+um modelo já baixado na mesma instância do Orion. O serviço deve escutar
+somente em `127.0.0.1:11434`. Para manter o processamento no ambiente,
+inicie o Ollama com `OLLAMA_NO_CLOUD=1`, sem instalar modelos de nuvem.
+
+Defina `ORION_MODELO_LOCAL` com o nome exato do modelo ao iniciar o Orion.
+Por exemplo, com `qwen2.5:0.5b` já baixado:
+
+```bash
+ORION_MODELO_LOCAL=qwen2.5:0.5b python3 main.py
+```
+
+Use `entrar admin` e experimente `perguntar Como estou registrado?`.
+O painel aceita a mesma pergunta se for iniciado com a variável definida.
+O Ollama recebe o texto digitado após `perguntar`. O Orion interpreta a
+categoria retornada e consulta seus dados diretamente, sem passá-los ao
+modelo. Se o serviço falhar, use `meu nome`, `tarefas`, `agenda` ou `hora`.

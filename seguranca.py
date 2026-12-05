@@ -16,6 +16,7 @@ COMANDOS_BLOQUEADOS = [
 
 
 PERMISSOES = {
+    "modelo_local": frozenset({"classificar"}),
     "agenda": frozenset({"ler", "gravar"}),
     "tarefas": frozenset({"ler", "gravar"}),
     "memoria": frozenset({"ler", "gravar"}),

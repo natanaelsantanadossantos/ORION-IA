@@ -222,7 +222,7 @@ def aplicar_alteracao(campos):
         permitido, mensagem = verificar_comando(comando)
         if not permitido:
             return mensagem
-        consulta = responder_consulta(comando)
+        consulta = responder_consulta(comando, admin_autenticado=True)
         if consulta is not None:
             return consulta[1]
         return "Você pode perguntar o seu nome, consultar tarefas, agenda ou hora."

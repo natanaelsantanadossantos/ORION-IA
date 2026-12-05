@@ -17,7 +17,7 @@ from seguranca import normalizar, verificar_comando
 def mostrar_cabecalho():
     print("=" * 48)
     print("ORION")
-    print("versão 1.0.0-rc.1 — candidata")
+    print("versão 1.0.0")
     print("Inteligência a serviço das pessoas.")
     print("=" * 48)
 

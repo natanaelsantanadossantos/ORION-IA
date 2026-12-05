@@ -1,6 +1,6 @@
 # ORION IA
 
-Inteligência a serviço das pessoas. Assistente pessoal em Python, **candidata 1.0.0-rc.1**.
+Inteligência a serviço das pessoas. Assistente pessoal em Python, **v1.0.0**.
 
 ## Executar
 
@@ -151,21 +151,12 @@ A migração valida `memoria.json`, preserva o original e publica um arquivo
 o banco, o terminal e o painel passam a usá-lo. Executar o comando mais de
 uma vez preserva as alterações já gravadas no SQLite.
 
-## Aceite da v1.0
+## Conferência da v1.0
 
-Rode `python3 -m unittest discover -s tests -q` e
-`node --test tests/test_voz.cjs`. No Codespace privado do Android, valide:
-
-- Login, saída e reabertura do painel pela porta 3000.
-- Edição no painel e leitura dos dados pelo terminal após reiniciar.
-- Migração com uma cópia da memória e verificação dos dados no painel.
-- Ditado manual e interrupção em aparelho compatível, leitura em português
-  e alternativa por texto.
-- Portal, pesquisa e clima com a rede real do ambiente de uso.
-
-Lembretes aparecem no Orion quando consultados. Notificações com o aplicativo
-fechado exigem um serviço de entrega. Finanças, arquivos e integrações das
-fases propostas 0.8–0.9 permanecem fora desta candidata.
+Use a [lista de conferência pelo celular](CONFERENCIA_V1.md) para validar
+a versão no seu Codespace. A suíte local usa `python3 -m unittest discover -s tests -q`
+e `node --test tests/test_voz.cjs`. Lembretes ficam disponíveis no Orion.
+Notificações em segundo plano, finanças, arquivos e integrações são etapas futuras.
 
 ### Redefinir a senha de administrador
 

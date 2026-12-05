@@ -217,3 +217,12 @@
 - A candidata segue em revisão no pull request #1. Lembretes ainda dependem
   da consulta no Orion e as propostas de finanças, arquivos e integrações
   continuam fora desta versão.
+
+## 05/12/2026 — Orion IA v1.0.0
+
+- A primeira versão estável consolida terminal e painel privado, memória,
+  tarefas, agenda, lembretes consultáveis, voz opcional e Portal Seguro.
+- Verificação automatizada com 43 testes Python e a suíte de voz em Node.
+  O proprietário validou voz no Android e consultas reais no Codespace.
+- A lista de conferência do lançamento está em [CONFERENCIA_V1.md](CONFERENCIA_V1.md).
+- A versão 2.0 terá planejamento e validação próprios.

@@ -226,3 +226,12 @@
   O proprietário validou voz no Android e consultas reais no Codespace.
 - A lista de conferência do lançamento está em [CONFERENCIA_V1.md](CONFERENCIA_V1.md).
 - A versão 2.0 terá planejamento e validação próprios.
+
+## 05/12/2026 — Constelação no painel móvel
+
+- A Constelação do painel privado ganhou um fundo provisório de estrelas,
+  com o Núcleo de Segurança em destaque e atalhos para Memória, Tarefas e
+  Agenda. O Portal Seguro mostra seu estado no ambiente e indica o terminal
+  como local de uso.
+- A navegação usa rótulos e links acessíveis. A composição visual ainda precisa
+  ser conferida no Android antes de fixar a identidade definitiva.

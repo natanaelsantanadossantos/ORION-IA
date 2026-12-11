@@ -50,9 +50,12 @@ e título e data quando disponíveis. A pesquisa por tema é descrita abaixo. A 
 
 ## Constelação
 
-Digite `constelação` no prompt do Orion para ver os módulos. O Núcleo de
-Segurança aparece em destaque. O estado do Portal Seguro reflete a configuração
-de leitura e o login atual. A consulta ao painel usa apenas o estado local.
+Digite `constelação` no terminal ou abra os cartões da Constelação no painel
+privado. Cada estrela mostra sua função, estado e controle de acesso. O Núcleo
+de Segurança fica em destaque. O estado do Portal Seguro reflete a configuração
+de leitura e a sessão. O estado **Configurado** do modelo local indica que há
+um nome de modelo válido no ambiente. A disponibilidade do Ollama é conferida
+na hora da consulta.
 
 ## Tarefas pessoais
 
@@ -203,8 +206,15 @@ Abra **Portas → 3000 → Abrir no navegador** com visibilidade **Privada** e
 entre com sua senha. Esta branch reúne a Constelação, as consultas do painel
 e do terminal e o classificador local opcional.
 
-- Toque em **Memória**, **Tarefas** e **Agenda** na Constelação e confira os
-  destinos.
+- Abra os cartões **Memória**, **Tarefas** e **Agenda** na Constelação.
+  Confira o controle de acesso e toque em **Abrir** seguido do nome da estrela
+  para verificar o destino.
+- Toque em **Sair** e recarregue o painel. Confira se ele volta à tela de
+  autenticação. No terminal, rode `constelação` antes e depois de
+  `entrar admin` com `ORION_PORTAL_LEITURA=1` e confira a transição de
+  **Bloqueado** para **Disponível** no Portal.
+- Nas operações de remoção da memória, exclusão de tarefas e cancelamento
+  de compromissos, confira a confirmação usando dados fictícios.
 - Compare `qual é meu nome`, `tarefas`, `agenda` e `hora` no painel e no
   terminal. Use outro terminal para executar `python3 main.py`.
 - Se já tiver o Ollama local rodando e o modelo baixado, inicie o Orion com

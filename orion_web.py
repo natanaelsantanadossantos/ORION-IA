@@ -21,6 +21,7 @@ from agenda import (
 )
 from comandos import ler_identificador
 from consultas import responder_consulta
+from constelacao import estrelas
 from internet import estado_leitura
 from seguranca import verificar_comando
 from memoria import ErroMemoria, carregar_memoria, definir_dado, esquecer_dado
@@ -57,24 +58,26 @@ input[type=checkbox]{width:auto;min-height:auto;margin:.25rem .45rem .75rem 0}
 .constelacao{position:relative;isolation:isolate;overflow:hidden;margin-top:1rem;
   background:radial-gradient(ellipse at 85% 0%,#242d55 0%,#161b31 56%,#13182b 100%)}
 .constelacao h2{margin-bottom:1rem}
-.mapa-estrelas{position:absolute;inset:0;z-index:-1;opacity:.65;pointer-events:none;
-  background:radial-gradient(circle at 76% 14%,#a8b9fa 0 2px,transparent 3px),
-    radial-gradient(circle at 90% 20%,#c1cbff 0 2px,transparent 3px),
-    radial-gradient(circle at 80% 42%,#c1cbff 0 1px,transparent 2px),
-    radial-gradient(circle at 83% 38%,#c1cbff 0 2px,transparent 3px),
-    radial-gradient(circle at 86% 34%,#c1cbff 0 1px,transparent 2px),
-    radial-gradient(circle at 78% 69%,#a8b9fa 0 2px,transparent 3px),
-    radial-gradient(circle at 92% 64%,#a8b9fa 0 2px,transparent 3px)}
-.estrela-principal{display:flex;align-items:center;gap:.75rem;color:#ffe1a4;margin-bottom:1rem}
-.estrela-principal span:first-child{font-size:1.65rem;line-height:1}
-.estado-modulo{display:block;color:#d1daff;font-size:.875rem}
-.modulos{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:.55rem}
-.modulos li{margin:0}
-.modulos a,.modulos .modulo-estado{display:flex;gap:.5rem;align-items:baseline;
-  padding:.7rem .75rem;min-height:2.75rem;border:1px solid #536184;border-radius:.65rem;
-  background:#191f35;color:#f0f2fb}
-.modulos a:hover,.modulos a:focus-visible{background:#2c3a63}
-.modulos .modulo-estado{height:100%;border-style:dashed}
+.mapa-estrelas{position:absolute;inset:0;z-index:-1;opacity:.75;pointer-events:none;
+  background:radial-gradient(circle at 72% 7%,#a8b9fa 0 2px,transparent 4px),
+    radial-gradient(circle at 93% 10%,#c1cbff 0 2px,transparent 4px),
+    radial-gradient(circle at 78% 23%,#c1cbff 0 1px,transparent 3px),
+    radial-gradient(circle at 82% 21%,#ffe1a4 0 2px,transparent 5px),
+    radial-gradient(circle at 86% 19%,#c1cbff 0 1px,transparent 3px),
+    radial-gradient(circle at 74% 36%,#a8b9fa 0 2px,transparent 4px),
+    radial-gradient(circle at 94% 32%,#a8b9fa 0 2px,transparent 4px)}
+.estado-modulo{display:block;color:#d1daff;font-size:.875rem;margin-top:.2rem}
+.modulos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:.65rem}
+.estrela{margin:0;min-width:0;border:1px solid #526080;border-radius:.75rem;
+  background:#171e34;padding:.2rem .85rem .6rem;overflow-wrap:anywhere}
+.estrela summary{min-height:2.75rem;color:#f0f2fb;font-weight:700}
+.estrela summary::marker{color:var(--cor-estrela,#b9c8ff)}
+.estrela p{margin:.5rem 0;color:#d1daee}
+.estrela a{display:inline-flex;align-items:center;min-height:2.75rem;color:#c2d0ff}
+.estrela-principal{--cor-estrela:#ffe1a4;border-color:#9b7844;
+  background:linear-gradient(100deg,#302840,#1b223a);margin-bottom:1rem}
+.estrela-principal summary{color:#ffe1a4}
+.estrela-indisponivel{--cor-estrela:#a0aac2;border-style:dashed}
 .painel section:target{border-color:#b9c8ff}
 .feedback{white-space:pre-line;padding:.8rem 1rem;border:1px solid #65718f;border-radius:.6rem}
 """
@@ -107,22 +110,40 @@ def formulario(token, acao, conteudo, botao, *, identificador=None, secundario=F
 {conteudo}<button type="submit"{estilo}>{botao}</button></form>"""
 
 
+def cartao_estrela(estrela, *, principal=False, terminal=False):
+    classe = "estrela"
+    if principal:
+        classe += " estrela-principal"
+    elif estrela.estado in ("Indisponível", "Em planejamento", "Desativado", "Bloqueado"):
+        classe += " estrela-indisponivel"
+    estado = f"{estrela.estado} · no terminal" if terminal else estrela.estado
+    link = ""
+    if estrela.destino:
+        link = f'<a href="#{estrela.destino}">Abrir {escape(estrela.nome)}</a>'
+        if estrela.destino == "conversa":
+            link = '<a href="#conversa">Abrir Conversar com Orion</a>'
+    return f"""<details class="{classe}"{' open' if principal else ''}>
+<summary><span aria-hidden="true">✦</span> {escape(estrela.nome)}
+<span class="estado-modulo">{escape(estado)}</span></summary>
+<p>{escape(estrela.funcao)}</p>
+<p><strong>Controle de acesso</strong> · {escape(estrela.acesso)}</p>{link}
+</details>"""
+
+
 def constelacao_web():
     estado_portal = estado_leitura(admin_autenticado=True)
+    principal, *modulos = estrelas(estado_portal, admin_autenticado=True)
+    cartoes = "".join(
+        cartao_estrela(estrela, terminal=estrela.nome in ("Portal Seguro de Internet", "Pesquisa", "Clima"))
+        for estrela in modulos
+    )
     return f"""
-<nav class="constelacao" aria-labelledby="titulo-constelacao">
+<section class="constelacao" aria-labelledby="titulo-constelacao">
 <div class="mapa-estrelas" aria-hidden="true"></div>
 <h2 id="titulo-constelacao">Constelação</h2>
-<p class="estrela-principal"><span aria-hidden="true">✦</span>
-<span><strong>Núcleo de Segurança</strong><span class="estado-modulo">Ativo · sessão autenticada</span></span></p>
-<ul class="modulos">
-<li><a href="#memoria"><span aria-hidden="true">✦</span> Memória</a></li>
-<li><a href="#tarefas"><span aria-hidden="true">✦</span> Tarefas</a></li>
-<li><a href="#agenda"><span aria-hidden="true">✦</span> Agenda</a></li>
-<li><span class="modulo-estado"><span aria-hidden="true">✧</span>
-<span>Portal Seguro<span class="estado-modulo">{escape(estado_portal)} · no terminal</span></span></span></li>
-</ul>
-</nav>"""
+{cartao_estrela(principal, principal=True)}
+<div class="modulos">{cartoes}</div>
+</section>"""
 
 
 def painel(token, mensagem="", *, erro=False):
@@ -237,7 +258,7 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 <header><span class="marca">✦ ORION IA</span><form action="/sair" method="post">
 <input type="hidden" name="csrf" value="{token}"><button type="submit">Sair</button></form></header>
 <h1>Painel privado</h1>
-<section><h2>Conversar com Orion</h2>{consulta}
+<section id="conversa"><h2>Conversar com Orion</h2>{consulta}
 <div id="controles-voz" hidden>
 <button class="secundario" id="ditar-orion" type="button">Ditar comando</button>
 <button class="secundario" id="ditar-navegador" type="button" hidden>Ditar pelo navegador</button>

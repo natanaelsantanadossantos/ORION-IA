@@ -13,13 +13,16 @@ LIMITE_PERGUNTA = 200
 LIMITE_RESPOSTA = 4096
 
 
-def classificar_consulta(pergunta, intencoes):
+def modelo_configurado():
     modelo = os.environ.get("ORION_MODELO_LOCAL", "")
-    if (
-        not re.fullmatch(r"[A-Za-z0-9._:-]{1,80}", modelo)
-        or "cloud" in modelo.casefold()
-        or not autorizar_capacidade("modelo_local", "classificar")
-    ):
+    if re.fullmatch(r"[A-Za-z0-9._:-]{1,80}", modelo) and "cloud" not in modelo.casefold():
+        return modelo
+    return None
+
+
+def classificar_consulta(pergunta, intencoes):
+    modelo = modelo_configurado()
+    if not modelo or not autorizar_capacidade("modelo_local", "classificar"):
         return None
 
     dados = {

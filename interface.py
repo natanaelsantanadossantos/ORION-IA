@@ -1,3 +1,6 @@
+from constelacao import estrelas
+
+
 MODULOS = {
     "memória": "Memória",
     "segurança": "Segurança",
@@ -24,10 +27,7 @@ def ativar_modulo(nome_modulo):
 
 def mostrar_constelacao(estado_portal, admin_autenticado):
     print("\nORION: Constelação")
-    print("✦ Núcleo de Segurança — Ativo, estrela principal")
-    print(f"· Portal Seguro de Internet — {estado_portal}")
-    estado_admin = "Sessão ativa" if admin_autenticado else "Bloqueado até o login"
-    print(f"· Administração — {estado_admin}")
-    for chave in ("memória", "comunicação", "identidade", "tempo", "tarefas", "agenda", "sistema"):
-        print(f"· {MODULOS[chave]} — Disponível")
-    print(f"· {MODULOS['aprendizado']} — Indisponível (em desenvolvimento)")
+    for indice, estrela in enumerate(estrelas(estado_portal, admin_autenticado)):
+        simbolo = "✦" if indice == 0 else "·"
+        print(f"{simbolo} {estrela.nome} — {estrela.estado}")
+        print(f"  {estrela.funcao} {estrela.acesso}")

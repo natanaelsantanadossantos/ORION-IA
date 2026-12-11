@@ -186,3 +186,35 @@ O painel aceita a mesma pergunta se for iniciado com a variável definida.
 O Ollama recebe o texto digitado após `perguntar`. O Orion interpreta a
 categoria retornada e consulta seus dados diretamente, sem passá-los ao
 modelo. Se o serviço falhar, use `meu nome`, `tarefas`, `agenda` ou `hora`.
+
+## Testar a versão integrada no Codespace
+
+Use o mesmo Codespace em que cadastrou o administrador. Pare o painel
+antigo com **Ctrl+C** no terminal em que ele roda. Com os arquivos de código
+salvos, execute um comando por vez:
+
+```bash
+git fetch origin
+git switch --detach origin/orion/integracao
+python3 orion_web.py
+```
+
+Abra **Portas → 3000 → Abrir no navegador** com visibilidade **Privada** e
+entre com sua senha. Esta branch reúne a Constelação, as consultas do painel
+e do terminal e o classificador local opcional.
+
+- Toque em **Memória**, **Tarefas** e **Agenda** na Constelação e confira os
+  destinos.
+- Compare `qual é meu nome`, `tarefas`, `agenda` e `hora` no painel e no
+  terminal. Use outro terminal para executar `python3 main.py`.
+- Se já tiver o Ollama local rodando e o modelo baixado, inicie o Orion com
+  `ORION_MODELO_LOCAL=qwen2.5:0.5b python3 main.py`. Entre como administrador
+  e teste `perguntar Como estou registrado?`. Para testar no painel, inicie
+  `orion_web.py` com a mesma variável.
+- Use a [lista de conferência](CONFERENCIA_V1.md) para voz, agenda, tarefas
+  e rede. Para testar esta branch, use o comando de troca de versão acima.
+
+O terminal e o painel padrão usam a biblioteca padrão do Python. O Ollama
+é necessário apenas para `perguntar`. Os testes automatizados podem ser
+rodados com `python3 -m unittest discover -s tests -q` e
+`node --test tests/test_voz.cjs`.

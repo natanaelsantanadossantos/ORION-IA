@@ -251,3 +251,10 @@
   como local de uso.
 - A navegação usa rótulos e links acessíveis. A composição visual ainda precisa
   ser conferida no Android antes de fixar a identidade definitiva.
+
+## 11/12/2026 — Prévia integrada
+
+- Reúne as entregas de Constelação, consultas compartilhadas e interpretação
+  opcional com Ollama em uma branch para teste no mesmo Codespace.
+- O README descreve a inicialização e os testes pelo celular. A suíte
+  automatizada usa um serviço simulado para validar o classificador.

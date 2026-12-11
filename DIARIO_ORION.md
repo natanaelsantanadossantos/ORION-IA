@@ -242,3 +242,12 @@
 - O resultado só pode selecionar quatro consultas já existentes. Testes
   simulam o modelo, o timeout e resultados fora das categorias previstas.
 - A validação com um modelo instalado no ambiente de uso está pendente.
+
+## 05/12/2026 — Constelação no painel móvel
+
+- A Constelação do painel privado ganhou um fundo provisório de estrelas,
+  com o Núcleo de Segurança em destaque e atalhos para Memória, Tarefas e
+  Agenda. O Portal Seguro mostra seu estado no ambiente e indica o terminal
+  como local de uso.
+- A navegação usa rótulos e links acessíveis. A composição visual ainda precisa
+  ser conferida no Android antes de fixar a identidade definitiva.

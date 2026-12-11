@@ -21,6 +21,7 @@ from agenda import (
 )
 from comandos import ler_identificador
 from consultas import responder_consulta
+from internet import estado_leitura
 from seguranca import verificar_comando
 from memoria import ErroMemoria, carregar_memoria, definir_dado, esquecer_dado
 from tarefas import (
@@ -40,7 +41,7 @@ ESTILO = """
 header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem}
 .marca{font-weight:750;letter-spacing:.08em;color:#becbff}h1{font-size:clamp(1.8rem,7vw,3rem)}
 h1,h2,p{margin-top:0}h2{font-size:1.2rem;margin-bottom:.8rem}
-section{background:#1b2035;border:1px solid #353c59;border-radius:1rem;padding:1.25rem}
+section,.constelacao{background:#1b2035;border:1px solid #353c59;border-radius:1rem;padding:1.25rem}
 .painel{margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));gap:1rem}
 .login{width:min(100%,26rem);margin-inline:auto}label{display:block;margin-bottom:.5rem}
 input,select,button{font:inherit;min-height:2.75rem;border-radius:.6rem;padding:.6rem .9rem}
@@ -53,6 +54,28 @@ details{margin-top:.75rem}summary{cursor:pointer;color:#becbff;padding:.45rem 0}
 details form,section>form{margin-block:.75rem}form+form{margin-top:.65rem}
 input[type=checkbox]{width:auto;min-height:auto;margin:.25rem .45rem .75rem 0}
 .secundario{background:transparent;color:#becbff;border:1px solid #65718f}
+.constelacao{position:relative;isolation:isolate;overflow:hidden;margin-top:1rem;
+  background:radial-gradient(ellipse at 85% 0%,#242d55 0%,#161b31 56%,#13182b 100%)}
+.constelacao h2{margin-bottom:1rem}
+.mapa-estrelas{position:absolute;inset:0;z-index:-1;opacity:.65;pointer-events:none;
+  background:radial-gradient(circle at 76% 14%,#a8b9fa 0 2px,transparent 3px),
+    radial-gradient(circle at 90% 20%,#c1cbff 0 2px,transparent 3px),
+    radial-gradient(circle at 80% 42%,#c1cbff 0 1px,transparent 2px),
+    radial-gradient(circle at 83% 38%,#c1cbff 0 2px,transparent 3px),
+    radial-gradient(circle at 86% 34%,#c1cbff 0 1px,transparent 2px),
+    radial-gradient(circle at 78% 69%,#a8b9fa 0 2px,transparent 3px),
+    radial-gradient(circle at 92% 64%,#a8b9fa 0 2px,transparent 3px)}
+.estrela-principal{display:flex;align-items:center;gap:.75rem;color:#ffe1a4;margin-bottom:1rem}
+.estrela-principal span:first-child{font-size:1.65rem;line-height:1}
+.estado-modulo{display:block;color:#d1daff;font-size:.875rem}
+.modulos{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:.55rem}
+.modulos li{margin:0}
+.modulos a,.modulos .modulo-estado{display:flex;gap:.5rem;align-items:baseline;
+  padding:.7rem .75rem;min-height:2.75rem;border:1px solid #536184;border-radius:.65rem;
+  background:#191f35;color:#f0f2fb}
+.modulos a:hover,.modulos a:focus-visible{background:#2c3a63}
+.modulos .modulo-estado{height:100%;border-style:dashed}
+.painel section:target{border-color:#b9c8ff}
 .feedback{white-space:pre-line;padding:.8rem 1rem;border:1px solid #65718f;border-radius:.6rem}
 """
 
@@ -82,6 +105,24 @@ def formulario(token, acao, conteudo, botao, *, identificador=None, secundario=F
 <input type="hidden" name="csrf" value="{token}">
 <input type="hidden" name="acao" value="{acao}">{item}
 {conteudo}<button type="submit"{estilo}>{botao}</button></form>"""
+
+
+def constelacao_web():
+    estado_portal = estado_leitura(admin_autenticado=True)
+    return f"""
+<nav class="constelacao" aria-labelledby="titulo-constelacao">
+<div class="mapa-estrelas" aria-hidden="true"></div>
+<h2 id="titulo-constelacao">Constelação</h2>
+<p class="estrela-principal"><span aria-hidden="true">✦</span>
+<span><strong>Núcleo de Segurança</strong><span class="estado-modulo">Ativo · sessão autenticada</span></span></p>
+<ul class="modulos">
+<li><a href="#memoria"><span aria-hidden="true">✦</span> Memória</a></li>
+<li><a href="#tarefas"><span aria-hidden="true">✦</span> Tarefas</a></li>
+<li><a href="#agenda"><span aria-hidden="true">✦</span> Agenda</a></li>
+<li><span class="modulo-estado"><span aria-hidden="true">✧</span>
+<span>Portal Seguro<span class="estado-modulo">{escape(estado_portal)} · no terminal</span></span></span></li>
+</ul>
+</nav>"""
 
 
 def painel(token, mensagem="", *, erro=False):
@@ -204,11 +245,12 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 <button class="secundario" id="ouvir-orion" type="button" hidden>Ouvir resposta</button>
 <p id="estado-voz" role="status"></p>
 </div>{aviso}</section>
+{constelacao_web()}
 <div class="painel">
-<section><h2>Memória</h2><dl>{"".join(dados)}</dl></section>
-<section><h2>Tarefas</h2><ul>{"".join(lista_tarefas) or "<li>Nenhuma tarefa cadastrada.</li>"}</ul>
+<section id="memoria"><h2>Memória</h2><dl>{"".join(dados)}</dl></section>
+<section id="tarefas"><h2>Tarefas</h2><ul>{"".join(lista_tarefas) or "<li>Nenhuma tarefa cadastrada.</li>"}</ul>
 <details><summary>Nova tarefa</summary>{criar_tarefa_form}</details></section>
-<section><h2>Agenda</h2><p>{escape(fuso.key)}</p><ul>{"".join(agenda) or "<li>Nenhum compromisso cadastrado.</li>"}</ul>
+<section id="agenda"><h2>Agenda</h2><p>{escape(fuso.key)}</p><ul>{"".join(agenda) or "<li>Nenhum compromisso cadastrado.</li>"}</ul>
 <details><summary>Novo compromisso</summary>{criar_agenda}</details>
 <h2>Lembretes pendentes</h2><ul>{"".join(lista_lembretes) or "<li>Nenhum lembrete pendente.</li>"}</ul>
 </section>

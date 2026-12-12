@@ -50,9 +50,12 @@ e título e data quando disponíveis. A pesquisa por tema é descrita abaixo. A 
 
 ## Constelação
 
-Digite `constelação` no prompt do Orion para ver os módulos. O Núcleo de
-Segurança aparece em destaque. O estado do Portal Seguro reflete a configuração
-de leitura e o login atual. A consulta ao painel usa apenas o estado local.
+Digite `constelação` no terminal ou abra os cartões da Constelação no painel
+privado. Cada estrela mostra sua função, estado e controle de acesso. O Núcleo
+de Segurança fica em destaque. O estado do Portal Seguro reflete a configuração
+de leitura e a sessão. O estado **Configurado** do modelo local indica que há
+um nome de modelo válido no ambiente. A disponibilidade do Ollama é conferida
+na hora da consulta.
 
 ## Tarefas pessoais
 
@@ -165,3 +168,63 @@ Se esqueceu a senha, use o terminal privado da mesma instância e rode
 menos 15 caracteres. O Orion substitui a credencial local após validar a
 entrada e encerra as sessões anteriores. Memória, tarefas e agenda são
 preservadas. Em um ambiente sem cadastro, use `--cadastrar-admin`.
+
+## Modelo local opcional
+
+O Orion continua aceitando comandos diretos como `tarefas` e `hora`.
+Para testar perguntas em linguagem natural, execute um Ollama local com
+um modelo já baixado na mesma instância do Orion. O serviço deve escutar
+somente em `127.0.0.1:11434`. Para manter o processamento no ambiente,
+inicie o Ollama com `OLLAMA_NO_CLOUD=1`, sem instalar modelos de nuvem.
+
+Defina `ORION_MODELO_LOCAL` com o nome exato do modelo ao iniciar o Orion.
+Por exemplo, com `qwen2.5:0.5b` já baixado:
+
+```bash
+ORION_MODELO_LOCAL=qwen2.5:0.5b python3 main.py
+```
+
+Use `entrar admin` e experimente `perguntar Como estou registrado?`.
+O painel aceita a mesma pergunta se for iniciado com a variável definida.
+O Ollama recebe o texto digitado após `perguntar`. O Orion interpreta a
+categoria retornada e consulta seus dados diretamente, sem passá-los ao
+modelo. Se o serviço falhar, use `meu nome`, `tarefas`, `agenda` ou `hora`.
+
+## Testar a versão integrada no Codespace
+
+Use o mesmo Codespace em que cadastrou o administrador. Pare o painel
+antigo com **Ctrl+C** no terminal em que ele roda. Com os arquivos de código
+salvos, execute um comando por vez:
+
+```bash
+git fetch origin
+git switch --detach origin/orion/integracao
+python3 orion_web.py
+```
+
+Abra **Portas → 3000 → Abrir no navegador** com visibilidade **Privada** e
+entre com sua senha. Esta branch reúne a Constelação, as consultas do painel
+e do terminal e o classificador local opcional.
+
+- Abra os cartões **Memória**, **Tarefas** e **Agenda** na Constelação.
+  Confira o controle de acesso e toque em **Abrir** seguido do nome da estrela
+  para verificar o destino.
+- Toque em **Sair** e recarregue o painel. Confira se ele volta à tela de
+  autenticação. No terminal, rode `constelação` antes e depois de
+  `entrar admin` com `ORION_PORTAL_LEITURA=1` e confira a transição de
+  **Bloqueado** para **Disponível** no Portal.
+- Nas operações de remoção da memória, exclusão de tarefas e cancelamento
+  de compromissos, confira a confirmação usando dados fictícios.
+- Compare `qual é meu nome`, `tarefas`, `agenda` e `hora` no painel e no
+  terminal. Use outro terminal para executar `python3 main.py`.
+- Se já tiver o Ollama local rodando e o modelo baixado, inicie o Orion com
+  `ORION_MODELO_LOCAL=qwen2.5:0.5b python3 main.py`. Entre como administrador
+  e teste `perguntar Como estou registrado?`. Para testar no painel, inicie
+  `orion_web.py` com a mesma variável.
+- Use a [lista de conferência](CONFERENCIA_V1.md) para voz, agenda, tarefas
+  e rede. Para testar esta branch, use o comando de troca de versão acima.
+
+O terminal e o painel padrão usam a biblioteca padrão do Python. O Ollama
+é necessário apenas para `perguntar`. Os testes automatizados podem ser
+rodados com `python3 -m unittest discover -s tests -q` e
+`node --test tests/test_voz.cjs`.

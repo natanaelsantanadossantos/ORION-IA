@@ -226,3 +226,35 @@
   O proprietário validou voz no Android e consultas reais no Codespace.
 - A lista de conferência do lançamento está em [CONFERENCIA_V1.md](CONFERENCIA_V1.md).
 - A versão 2.0 terá planejamento e validação próprios.
+
+## 05/12/2026 — Início do ciclo pós-v1.0
+
+- As consultas de nome, tarefas, agenda e hora compartilham o mesmo tratamento
+  no painel e no terminal. As listas incluem IDs, estados e detalhes salvos.
+- A consulta de hora usa o fuso da agenda. O painel mantém as alterações
+  nos formulários próprios, com acesso e confirmações já existentes.
+- A primeira entrega prepara a integração futura de um modelo opcional.
+
+## 05/12/2026 — Protótipo de interpretação com modelo local
+
+- `perguntar` dá acesso opcional a um classificador Ollama na própria
+  instância, com configuração explícita e sessão administrativa.
+- O resultado só pode selecionar quatro consultas já existentes. Testes
+  simulam o modelo, o timeout e resultados fora das categorias previstas.
+- A validação com um modelo instalado no ambiente de uso está pendente.
+
+## 05/12/2026 — Constelação no painel móvel
+
+- A Constelação do painel privado ganhou um fundo provisório de estrelas,
+  com o Núcleo de Segurança em destaque e atalhos para Memória, Tarefas e
+  Agenda. O Portal Seguro mostra seu estado no ambiente e indica o terminal
+  como local de uso.
+- A navegação usa rótulos e links acessíveis. A composição visual ainda precisa
+  ser conferida no Android antes de fixar a identidade definitiva.
+
+## 11/12/2026 — Prévia integrada
+
+- Reúne as entregas de Constelação, consultas compartilhadas e interpretação
+  opcional com Ollama em uma branch para teste no mesmo Codespace.
+- O README descreve a inicialização e os testes pelo celular. A suíte
+  automatizada usa um serviço simulado para validar o classificador.

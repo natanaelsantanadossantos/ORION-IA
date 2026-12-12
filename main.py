@@ -1,5 +1,6 @@
 import argparse
 import getpass
+import sqlite3
 from datetime import datetime
 
 from administrador import (
@@ -7,6 +8,7 @@ from administrador import (
 )
 from clima import consultar_clima
 from comandos import mostrar_lembretes, tratar_agenda, tratar_memoria, tratar_tarefas
+from consultas import consultar_hora, responder_consulta
 from interface import ativar_modulo, mostrar_constelacao
 from internet import consultar_pagina, estado_leitura, verificar_portal_internet
 from memoria import ErroMemoria, migrar_memoria, obter_nome
@@ -43,6 +45,7 @@ def mostrar_ajuda():
     print("- agenda / agenda criar 2026-12-10 19:30 Gravar podcast")
     print("- agenda cancelar 1 / agenda lembrete 1 30 / agenda lembretes / agenda visto 1")
     print("- ajuda / constelação")
+    print("- perguntar <consulta>, com modelo local configurado")
     print("- entrar admin / painel admin / sair admin")
     print("- sair")
 
@@ -150,6 +153,14 @@ def executar_orion():
                     print(f"ORION: {resultado}")
                 continue
 
+            consulta = responder_consulta(pergunta, admin_autenticado=admin_autenticado)
+            if consulta is not None:
+                modulo, resultado = consulta
+                ativar_modulo(modulo)
+                for linha in resultado.splitlines():
+                    print(f"ORION: {linha}")
+                continue
+
             if tratar_memoria(pergunta) or tratar_tarefas(pergunta) or tratar_agenda(pergunta):
                 continue
 
@@ -174,8 +185,7 @@ def executar_orion():
             elif "hora" in texto:
                 ativar_modulo("tempo")
 
-                agora = datetime.now()
-                print(f"ORION: Agora são {agora.strftime('%H:%M:%S')}.")
+                print(f"ORION: {consultar_hora()}")
 
             elif "data" in texto:
                 ativar_modulo("tempo")
@@ -211,6 +221,9 @@ def executar_orion():
         except ErroMemoria as erro:
             ativar_modulo("memória")
             print(f"ORION: {erro}")
+
+        except (OSError, sqlite3.Error, ValueError):
+            print("ORION: Não consegui concluir a consulta ou abrir os dados locais.")
 
         except EOFError:
             break

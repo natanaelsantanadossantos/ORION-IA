@@ -20,7 +20,10 @@ from agenda import (
     interpretar_horario, listar_compromissos,
 )
 from comandos import ler_identificador
-from seguranca import normalizar
+from consultas import responder_consulta
+from constelacao import estrelas
+from internet import estado_leitura
+from seguranca import verificar_comando
 from memoria import ErroMemoria, carregar_memoria, definir_dado, esquecer_dado
 from tarefas import (
     concluir_tarefa, criar_tarefa, definir_prazo, definir_prioridade, editar_tarefa,
@@ -39,7 +42,7 @@ ESTILO = """
 header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem}
 .marca{font-weight:750;letter-spacing:.08em;color:#becbff}h1{font-size:clamp(1.8rem,7vw,3rem)}
 h1,h2,p{margin-top:0}h2{font-size:1.2rem;margin-bottom:.8rem}
-section{background:#1b2035;border:1px solid #353c59;border-radius:1rem;padding:1.25rem}
+section,.constelacao{background:#1b2035;border:1px solid #353c59;border-radius:1rem;padding:1.25rem}
 .painel{margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));gap:1rem}
 .login{width:min(100%,26rem);margin-inline:auto}label{display:block;margin-bottom:.5rem}
 input,select,button{font:inherit;min-height:2.75rem;border-radius:.6rem;padding:.6rem .9rem}
@@ -52,7 +55,31 @@ details{margin-top:.75rem}summary{cursor:pointer;color:#becbff;padding:.45rem 0}
 details form,section>form{margin-block:.75rem}form+form{margin-top:.65rem}
 input[type=checkbox]{width:auto;min-height:auto;margin:.25rem .45rem .75rem 0}
 .secundario{background:transparent;color:#becbff;border:1px solid #65718f}
-.feedback{padding:.8rem 1rem;border:1px solid #65718f;border-radius:.6rem}
+.constelacao{position:relative;isolation:isolate;overflow:hidden;margin-top:1rem;
+  background:radial-gradient(ellipse at 85% 0%,#242d55 0%,#161b31 56%,#13182b 100%)}
+.constelacao h2{margin-bottom:1rem}
+.mapa-estrelas{position:absolute;inset:0;z-index:-1;opacity:.75;pointer-events:none;
+  background:radial-gradient(circle at 72% 7%,#a8b9fa 0 2px,transparent 4px),
+    radial-gradient(circle at 93% 10%,#c1cbff 0 2px,transparent 4px),
+    radial-gradient(circle at 78% 23%,#c1cbff 0 1px,transparent 3px),
+    radial-gradient(circle at 82% 21%,#ffe1a4 0 2px,transparent 5px),
+    radial-gradient(circle at 86% 19%,#c1cbff 0 1px,transparent 3px),
+    radial-gradient(circle at 74% 36%,#a8b9fa 0 2px,transparent 4px),
+    radial-gradient(circle at 94% 32%,#a8b9fa 0 2px,transparent 4px)}
+.estado-modulo{display:block;color:#d1daff;font-size:.875rem;margin-top:.2rem}
+.modulos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:.65rem}
+.estrela{margin:0;min-width:0;border:1px solid #526080;border-radius:.75rem;
+  background:#171e34;padding:.2rem .85rem .6rem;overflow-wrap:anywhere}
+.estrela summary{min-height:2.75rem;color:#f0f2fb;font-weight:700}
+.estrela summary::marker{color:var(--cor-estrela,#b9c8ff)}
+.estrela p{margin:.5rem 0;color:#d1daee}
+.estrela a{display:inline-flex;align-items:center;min-height:2.75rem;color:#c2d0ff}
+.estrela-principal{--cor-estrela:#ffe1a4;border-color:#9b7844;
+  background:linear-gradient(100deg,#302840,#1b223a);margin-bottom:1rem}
+.estrela-principal summary{color:#ffe1a4}
+.estrela-indisponivel{--cor-estrela:#a0aac2;border-style:dashed}
+.painel section:target{border-color:#b9c8ff}
+.feedback{white-space:pre-line;padding:.8rem 1rem;border:1px solid #65718f;border-radius:.6rem}
 """
 
 
@@ -81,6 +108,42 @@ def formulario(token, acao, conteudo, botao, *, identificador=None, secundario=F
 <input type="hidden" name="csrf" value="{token}">
 <input type="hidden" name="acao" value="{acao}">{item}
 {conteudo}<button type="submit"{estilo}>{botao}</button></form>"""
+
+
+def cartao_estrela(estrela, *, principal=False, terminal=False):
+    classe = "estrela"
+    if principal:
+        classe += " estrela-principal"
+    elif estrela.estado in ("Indisponível", "Em planejamento", "Desativado", "Bloqueado"):
+        classe += " estrela-indisponivel"
+    estado = f"{estrela.estado} · no terminal" if terminal else estrela.estado
+    link = ""
+    if estrela.destino:
+        link = f'<a href="#{estrela.destino}">Abrir {escape(estrela.nome)}</a>'
+        if estrela.destino == "conversa":
+            link = '<a href="#conversa">Abrir Conversar com Orion</a>'
+    return f"""<details class="{classe}"{' open' if principal else ''}>
+<summary><span aria-hidden="true">✦</span> {escape(estrela.nome)}
+<span class="estado-modulo">{escape(estado)}</span></summary>
+<p>{escape(estrela.funcao)}</p>
+<p><strong>Controle de acesso</strong> · {escape(estrela.acesso)}</p>{link}
+</details>"""
+
+
+def constelacao_web():
+    estado_portal = estado_leitura(admin_autenticado=True)
+    principal, *modulos = estrelas(estado_portal, admin_autenticado=True)
+    cartoes = "".join(
+        cartao_estrela(estrela, terminal=estrela.nome in ("Portal Seguro de Internet", "Pesquisa", "Clima"))
+        for estrela in modulos
+    )
+    return f"""
+<section class="constelacao" aria-labelledby="titulo-constelacao">
+<div class="mapa-estrelas" aria-hidden="true"></div>
+<h2 id="titulo-constelacao">Constelação</h2>
+{cartao_estrela(principal, principal=True)}
+<div class="modulos">{cartoes}</div>
+</section>"""
 
 
 def painel(token, mensagem="", *, erro=False):
@@ -195,7 +258,7 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 <header><span class="marca">✦ ORION IA</span><form action="/sair" method="post">
 <input type="hidden" name="csrf" value="{token}"><button type="submit">Sair</button></form></header>
 <h1>Painel privado</h1>
-<section><h2>Conversar com Orion</h2>{consulta}
+<section id="conversa"><h2>Conversar com Orion</h2>{consulta}
 <div id="controles-voz" hidden>
 <button class="secundario" id="ditar-orion" type="button">Ditar comando</button>
 <button class="secundario" id="ditar-navegador" type="button" hidden>Ditar pelo navegador</button>
@@ -203,11 +266,12 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 <button class="secundario" id="ouvir-orion" type="button" hidden>Ouvir resposta</button>
 <p id="estado-voz" role="status"></p>
 </div>{aviso}</section>
+{constelacao_web()}
 <div class="painel">
-<section><h2>Memória</h2><dl>{"".join(dados)}</dl></section>
-<section><h2>Tarefas</h2><ul>{"".join(lista_tarefas) or "<li>Nenhuma tarefa cadastrada.</li>"}</ul>
+<section id="memoria"><h2>Memória</h2><dl>{"".join(dados)}</dl></section>
+<section id="tarefas"><h2>Tarefas</h2><ul>{"".join(lista_tarefas) or "<li>Nenhuma tarefa cadastrada.</li>"}</ul>
 <details><summary>Nova tarefa</summary>{criar_tarefa_form}</details></section>
-<section><h2>Agenda</h2><p>{escape(fuso.key)}</p><ul>{"".join(agenda) or "<li>Nenhum compromisso cadastrado.</li>"}</ul>
+<section id="agenda"><h2>Agenda</h2><p>{escape(fuso.key)}</p><ul>{"".join(agenda) or "<li>Nenhum compromisso cadastrado.</li>"}</ul>
 <details><summary>Novo compromisso</summary>{criar_agenda}</details>
 <h2>Lembretes pendentes</h2><ul>{"".join(lista_lembretes) or "<li>Nenhum lembrete pendente.</li>"}</ul>
 </section>
@@ -217,7 +281,14 @@ placeholder="Ex.: quais são minhas tarefas"></label>
 def aplicar_alteracao(campos):
     acao = campos.get("acao")
     if acao == "consultar":
-        return responder_consulta(campos.get("comando", ""))
+        comando = campos.get("comando", "")
+        permitido, mensagem = verificar_comando(comando)
+        if not permitido:
+            return mensagem
+        consulta = responder_consulta(comando, admin_autenticado=True)
+        if consulta is not None:
+            return consulta[1]
+        return "Você pode perguntar o seu nome, consultar tarefas, agenda ou hora."
     if acao == "salvar_memoria":
         valor = validar_titulo(campos.get("valor", ""))
         if definir_dado(campos.get("campo"), valor):
@@ -275,30 +346,6 @@ def aplicar_alteracao(campos):
     else:
         raise ValueError("Ação desconhecida.")
     raise ValueError("Não foi possível alterar a memória.")
-
-def responder_consulta(comando):
-    texto = normalizar(comando.rstrip(" .?!"))
-    if texto in ("meu nome", "qual e meu nome"):
-        nome = carregar_memoria().get("nome")
-        return f"Seu nome é {nome}." if nome else "Você ainda não cadastrou seu nome."
-    if texto in ("tarefas", "minhas tarefas", "quais sao minhas tarefas"):
-        pendentes = [titulo for _, titulo, feita, _, _ in listar_tarefas() if not feita]
-        if not pendentes:
-            return "Você não tem tarefas pendentes."
-        return "Tarefas pendentes: " + "; ".join(pendentes[:5]) + "."
-    if texto in ("agenda", "meus compromissos"):
-        fuso = fuso_agenda()
-        agora = datetime.now(fuso)
-        for _, titulo, inicio in listar_compromissos():
-            horario = datetime.fromisoformat(inicio).astimezone(fuso)
-            if horario >= agora:
-                return f"Próximo compromisso: {titulo}, em {horario:%d/%m às %H:%M}."
-        return "Você não tem compromissos futuros."
-    if texto in ("hora", "que horas sao"):
-        return f"Agora são {datetime.now(fuso_agenda()):%H:%M}."
-    return "Você pode perguntar o seu nome, consultar tarefas, agenda ou hora."
-
-
 
 def exigir_confirmacao(campos):
     if campos.get("confirmar") != "sim":

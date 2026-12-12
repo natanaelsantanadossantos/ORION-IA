@@ -137,3 +137,27 @@ class WebTest(unittest.TestCase):
             )
             self.assertEqual(status, 403)
             carregar.assert_not_called()
+
+    def test_constelacao_so_aparece_apos_login_e_reflete_o_portal(self):
+        self.assertNotIn("Constelação", self.pedir("GET", "/")[2])
+        self.servidor.validade = monotonic() + 60
+        self.servidor.sessao = "sessao-teste"
+        cookie = "__Host-orion-sessao=sessao-teste"
+        with (
+            patch("orion_web.versao_credencial", return_value=None),
+            patch("orion_web.carregar_memoria", return_value={}),
+            patch("orion_web.listar_tarefas", return_value=[]),
+            patch("orion_web.listar_compromissos", return_value=[]),
+            patch("orion_web.consultar_lembretes", return_value=[]),
+        ):
+            for estado in ("Desativado", "Bloqueado", "Disponível"):
+                with self.subTest(estado=estado), patch(
+                    "orion_web.estado_leitura", return_value=estado,
+                ) as consultar:
+                    _, _, corpo = self.pedir("GET", "/", cookie=cookie)
+                    self.assertIn("Núcleo de Segurança", corpo)
+                    self.assertIn(f"{estado} · no terminal", corpo)
+                    for destino in ("memoria", "tarefas", "agenda"):
+                        self.assertIn(f'href="#{destino}"', corpo)
+                        self.assertIn(f'id="{destino}"', corpo)
+                    consultar.assert_called_once_with(admin_autenticado=True)
